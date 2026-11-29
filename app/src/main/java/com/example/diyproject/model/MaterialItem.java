@@ -1,5 +1,7 @@
 package com.example.diyproject.model;
 
+
+// надо убарать и пользоваться моим
 public class MaterialItem {
     private  String name;
     private boolean inStock;

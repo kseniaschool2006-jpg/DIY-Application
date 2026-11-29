@@ -39,4 +39,13 @@ public class HashtagController {
         repository.delete(hashtag);
         return ResponseEntity.ok().build();
     }
+
+
+    @GetMapping("/search")
+    public List<Hashtag> search(@RequestParam("query") String query) {
+        if (query == null || query.trim().isEmpty()) {
+            return repository.findAllByOrderByNameAsc();
+        }
+        return repository.findByNameContainingIgnoreCase(query.trim());
+    }
 }
