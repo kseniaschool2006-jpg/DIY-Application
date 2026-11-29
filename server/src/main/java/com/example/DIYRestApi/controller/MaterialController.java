@@ -43,7 +43,13 @@ public class MaterialController {
 
 
     @PostMapping
-    public Material create(@RequestBody Material material) {
+    public ResponseEntity<?> create(@RequestBody Material material) {
+
+        Optional<Material> existing = materialRepository.findByTitleAndDescription(
+                material.getTitle(), material.getDescription());
+        if (existing.isPresent()) {
+            return ResponseEntity.badRequest().body("Материал с таким названием и описанием уже существует");
+        }
 
         if (material.getCategories() != null) {
             Set<Category> categories = new HashSet<>();
@@ -60,21 +66,27 @@ public class MaterialController {
         if (material.getHashtags() != null) {
             Set<Hashtag> hashtags = new HashSet<>();
             for (Hashtag tag : material.getHashtags()) {
-                Hashtag existing = hashtagRepository.findByName(tag.getName());
-                if (existing != null) {
-                    hashtags.add(existing);
+                Hashtag existinghash = hashtagRepository.findByName(tag.getName());
+                if (existinghash != null) {
+                    hashtags.add(existinghash);
                 } else {
                     hashtags.add(hashtagRepository.save(tag));
                 }
             }
             material.setHashtags(hashtags);
         }
-        return materialRepository.save(material);
+        return ResponseEntity.ok(materialRepository.save(material));
     }
 
 
     @PutMapping("/{id}")
-    public ResponseEntity<Material> update(@PathVariable Long id, @RequestBody Material updated) {
+    public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Material updated) {
+        Optional<Material> duplicate = materialRepository.findByTitleAndDescription(
+                updated.getTitle(), updated.getDescription());
+        if (duplicate.isPresent() && !duplicate.get().getId().equals(id)) {
+            return ResponseEntity.badRequest().body("Материал с таким названием и описанием уже существует");
+        }
+
         return materialRepository.findById(id).map(material -> {
             material.setTitle(updated.getTitle());
             material.setDescription(updated.getDescription());
