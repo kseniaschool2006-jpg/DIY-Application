@@ -13,3 +13,11 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Сервер (Spring Boot)
+server/target/
+server/build/
+server/.idea/
+server/*.iml
+server/out/
+server/.gradle/
