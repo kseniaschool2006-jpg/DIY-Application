@@ -24,6 +24,10 @@ public class Category {
     @JsonIgnore
     private Set<Material> materials = new HashSet<>();
 
+    @ManyToMany(mappedBy = "categories")
+    @JsonIgnore
+    private Set<Instruction> instructions = new HashSet<>();
+
 
 
     public Long getId() { return id; }
@@ -34,4 +38,12 @@ public class Category {
 
     public Set<Material> getMaterials() { return materials; }
     public void setMaterials(Set<Material> materials) { this.materials = materials; }
+
+    public Set<Instruction> getInstructions() {
+        return instructions;
+    }
+
+    public void setInstructions(Set<Instruction> instructions) {
+        this.instructions = instructions;
+    }
 }

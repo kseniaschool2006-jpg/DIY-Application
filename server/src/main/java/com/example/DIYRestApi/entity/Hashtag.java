@@ -23,6 +23,10 @@ public class Hashtag {
     @JsonIgnore
     private Set<Material> materials = new HashSet<>();
 
+    @ManyToMany(mappedBy = "hashtags")
+    @JsonIgnore
+    private Set<Instruction> instructions = new HashSet<>();
+
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

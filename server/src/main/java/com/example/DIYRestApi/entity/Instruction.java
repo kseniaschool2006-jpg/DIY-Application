@@ -1,0 +1,139 @@
+package com.example.DIYRestApi.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+
+@Entity
+@Table(name = "instructions")
+public class Instruction {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String title;
+    private String description;
+    private String imageUri;
+
+
+    @ManyToMany
+    @JoinTable(name = "instruction_categories",
+            joinColumns = @JoinColumn(name = "instruction_id"),
+            inverseJoinColumns = @JoinColumn(name = "category_id"))
+    private Set<Category> categories = new HashSet<>();
+
+
+    @ManyToMany
+    @JoinTable(name = "instruction_hashtags",
+            joinColumns = @JoinColumn(name = "instruction_id"),
+            inverseJoinColumns = @JoinColumn(name = "hashtag_id"))
+    private Set<Hashtag> hashtags = new HashSet<>();
+
+
+    @ManyToMany
+    @JoinTable(name = "instruction_materials",
+            joinColumns = @JoinColumn(name = "instruction_id"),
+            inverseJoinColumns = @JoinColumn(name = "material_id"))
+    private Set<Material> materials = new HashSet<>();
+
+    private Boolean commentsDisabled = false;
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+
+    @OneToMany(mappedBy = "instruction", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    private Set<InstructionStep> steps = new HashSet<>();
+
+
+    @ManyToMany(mappedBy = "instructions")
+    @JsonIgnore
+    private Set<User> users = new HashSet<>();
+
+    // Обратная связь с альбомами - СКРЫТА (если есть)
+    @ManyToMany(mappedBy = "instructions")
+    @JsonIgnore
+    private Set<Album> albums = new HashSet<>();
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getImageUri() {
+        return imageUri;
+    }
+
+    public void setImageUri(String imageUri) {
+        this.imageUri = imageUri;
+    }
+
+    public Set<Category> getCategories() {
+        return categories;
+    }
+
+    public void setCategories(Set<Category> categories) {
+        this.categories = categories;
+    }
+
+    public Set<Hashtag> getHashtags() {
+        return hashtags;
+    }
+
+    public void setHashtags(Set<Hashtag> hashtags) {
+        this.hashtags = hashtags;
+    }
+
+    public Set<Material> getMaterials() {
+        return materials;
+    }
+
+    public void setMaterials(Set<Material> materials) {
+        this.materials = materials;
+    }
+
+    public Boolean getCommentsDisabled() {
+        return commentsDisabled;
+    }
+
+    public void setCommentsDisabled(Boolean commentsDisabled) {
+        this.commentsDisabled = commentsDisabled;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public Set<InstructionStep> getSteps() {
+        return steps;
+    }
+
+    public void setSteps(Set<InstructionStep> steps) {
+        this.steps = steps;
+    }
+}

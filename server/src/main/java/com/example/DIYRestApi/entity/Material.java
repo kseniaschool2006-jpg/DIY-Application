@@ -1,5 +1,6 @@
 package com.example.DIYRestApi.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.util.HashSet;
 import java.util.Set;
@@ -40,6 +41,15 @@ public class Material {
     )
     private Set<Hashtag> hashtags = new HashSet<>();
 
+    @ManyToMany(mappedBy = "materials")
+    @JsonIgnore
+    private Set<User> users = new HashSet<>();
+
+
+    @ManyToMany(mappedBy = "materials")
+    @JsonIgnore
+    private Set<Instruction> instructions = new HashSet<>();
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -58,4 +68,20 @@ public class Material {
 
     public Set<Hashtag> getHashtags() { return hashtags; }
     public void setHashtags(Set<Hashtag> hashtags) { this.hashtags = hashtags; }
+
+    public Set<User> getUsers() {
+        return users;
+    }
+
+    public void setUsers(Set<User> users) {
+        this.users = users;
+    }
+
+    public Set<Instruction> getInstructions() {
+        return instructions;
+    }
+
+    public void setInstructions(Set<Instruction> instructions) {
+        this.instructions = instructions;
+    }
 }
