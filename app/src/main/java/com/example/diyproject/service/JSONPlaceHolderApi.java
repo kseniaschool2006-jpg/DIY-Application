@@ -2,7 +2,7 @@ package com.example.diyproject.service;
 
 import com.example.diyproject.service.classes.Category;
 import com.example.diyproject.service.classes.Hashtag;
-import com.example.diyproject.ui.storage.MaterialItem;
+import com.example.diyproject.service.classes.Material;
 
 import java.util.List;
 
@@ -19,16 +19,16 @@ import retrofit2.http.Query;
 public interface JSONPlaceHolderApi {
 
     @GET("/api/materials")
-    Call<List<MaterialItem>> getAllMaterials();
+    Call<List<Material>> getAllMaterials();
 
     @GET("/api/materials/{id}")
-    Call<MaterialItem> getMaterialById(@Path("id") Long id);
+    Call<Material> getMaterialById(@Path("id") Long id);
 
     @POST("/api/materials")
-    Call<MaterialItem> createMaterial(@Body MaterialItem material);
+    Call<Material> createMaterial(@Body Material material);
 
     @PUT("/api/materials/{id}")
-    Call<MaterialItem> updateMaterial(@Path("id") Long id, @Body MaterialItem material);
+    Call<Material> updateMaterial(@Path("id") Long id, @Body Material material);
 
     @DELETE("/api/materials/{id}")
     Call<ResponseBody> deleteMaterial(@Path("id") Long id);
@@ -36,11 +36,11 @@ public interface JSONPlaceHolderApi {
 
     // Поиск (название, описание, хештег)
     @GET("/api/materials/search")
-    Call<List<MaterialItem>> searchMaterials(@Query("query") String query);
+    Call<List<Material>> searchMaterials(@Query("query") String query);
 
     // Фильтр по категории
     @GET("/api/materials/by-category/{categoryId}")
-    Call<List<MaterialItem>> getMaterialsByCategory(@Path("categoryId") Long categoryId);
+    Call<List<Material>> getMaterialsByCategory(@Path("categoryId") Long categoryId);
 
 
 

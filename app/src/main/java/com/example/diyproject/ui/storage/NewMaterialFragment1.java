@@ -4,7 +4,9 @@ import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.SpannableString;
+import android.text.TextWatcher;
 import android.text.style.UnderlineSpan;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -25,6 +27,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentNewMaterial1Binding;
+import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.classes.Material;
 import com.google.android.material.card.MaterialCardView;
 
 import java.io.File;
@@ -32,9 +36,14 @@ import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
 public class NewMaterialFragment1 extends Fragment {
 
     private FragmentNewMaterial1Binding binding;
+    private MaterialAdapter adapter;
 
     // Выбор фото из Галереи
     private final ActivityResultLauncher<PickVisualMediaRequest> pickGalleryLauncher =
@@ -82,8 +91,6 @@ public class NewMaterialFragment1 extends Fragment {
 
         setupCard(binding.cardGallery.getRoot(), R.drawable.ic_gallery, "Галерея", true);
         setupCard(binding.cardCamera.getRoot(), R.drawable.ic_camera, "Камера", false);
-//        setupCard(binding.cardSmartDetector.getRoot(), R.drawable.ic_ai, "Умный детектор", false);
-//        setupCard(binding.cardInternet.getRoot(), R.drawable.ic_internet, "Интернет", false);
 
         binding.cardGallery.getRoot().setOnClickListener(v -> {
             pickGalleryLauncher.launch(new PickVisualMediaRequest.Builder()
@@ -99,39 +106,20 @@ public class NewMaterialFragment1 extends Fragment {
 
         binding.recyclerViewLibrary.setLayoutManager(new LinearLayoutManager(requireContext()));
 
-        List<MaterialItem> libraryMaterials = new ArrayList<>();
-        libraryMaterials.add(new MaterialItem("Нитки", "черные", null, R.drawable.ic_material));
-        libraryMaterials.add(new MaterialItem("Гвозди", "3см, тонкие",null, R.drawable.ic_material));
-        libraryMaterials.add(new MaterialItem("Пряжа", "Зеленая пряжа", null , R.drawable.ic_material));
+        fetchLibraryMaterials("");
 
-        MaterialAdapter adapter = new MaterialAdapter(libraryMaterials, true, false, new MaterialAdapter.OnMaterialClickListener() {
+        binding.etSearchLibrary.addTextChangedListener(new TextWatcher() {
             @Override
-            public void onCardClick(MaterialItem item) {
-                Bundle result = new Bundle();
-                result.putSerializable("materialItem", item);
-                getParentFragmentManager().setFragmentResult("addMaterialToStorage", result);
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
-                NavController navController = NavHostFragment.findNavController(NewMaterialFragment1.this);
-                if (!navController.popBackStack(R.id.storageFragmentMain, false)) {
-                    navController.navigate(R.id.action_newMaterialFragment1_to_storageFragmentMain);
-                }
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                fetchLibraryMaterials(s.toString());
             }
 
             @Override
-            public void onSettingsClick(MaterialItem item) {
-                NewMaterialFragment1Directions.ActionNewMaterialFragment1ToEditMaterialFragment action =
-                        NewMaterialFragment1Directions.actionNewMaterialFragment1ToEditMaterialFragment();
-                action.setMaterialTitle(item.getTitle());
-                action.setMaterialDescription(item.getDescription());
-                action.setMaterialTag(item.getTag());
-                action.setMaterialIconRes(item.getIconRes());
-                action.setMaterialImageUriString(item.getImageUriString());
-
-                NavHostFragment.findNavController(NewMaterialFragment1.this).navigate(action);
-            }
+            public void afterTextChanged(Editable s) {}
         });
-
-        binding.recyclerViewLibrary.setAdapter(adapter);
 
         String text = "Посмотреть все";
         SpannableString spannable = new SpannableString(text);
@@ -147,6 +135,86 @@ public class NewMaterialFragment1 extends Fragment {
 
             NavHostFragment.findNavController(NewMaterialFragment1.this).navigate(action);
         });
+    }
+
+    private void fetchLibraryMaterials(String query) {
+        Call<List<Material>> call;
+        if (query == null || query.trim().isEmpty()) {
+            call = NetworkService.getInstance().getApi().getAllMaterials();
+        } else {
+            String cleanQuery = query.replace("#", "").trim();
+            call = NetworkService.getInstance().getApi().searchMaterials(cleanQuery);
+        }
+
+        call.enqueue(new Callback<List<Material>>() {
+            @Override
+            public void onResponse(Call<List<Material>> call, Response<List<Material>> response) {
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    List<Material> materials = response.body();
+                    List<Material> preview = materials.size() > 3 ? materials.subList(0, 3) : materials;
+                    updateAdapter(preview);
+                } else {
+                    useFallbackLibraryMaterials(query);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Material>> call, Throwable t) {
+                useFallbackLibraryMaterials(query);
+            }
+        });
+    }
+
+    private void useFallbackLibraryMaterials(String query) {
+        List<Material> libraryMaterials = new ArrayList<>();
+        libraryMaterials.add(new Material("Нитки", "черные", "шитье"));
+        libraryMaterials.add(new Material("Гвозди", "3см, тонкие", "ремонт"));
+        libraryMaterials.add(new Material("Пряжа", "Зеленая пряжа", "вязание"));
+
+        if (query != null && !query.trim().isEmpty()) {
+            String cleanQuery = query.replace("#", "").toLowerCase().trim();
+            List<Material> filtered = new ArrayList<>();
+            for (Material item : libraryMaterials) {
+                boolean matchTitle = item.getTitle() != null && item.getTitle().toLowerCase().contains(cleanQuery);
+                boolean matchDesc = item.getDescription() != null && item.getDescription().toLowerCase().contains(cleanQuery);
+                boolean matchTag = item.getTag() != null && item.getTag().toLowerCase().contains(cleanQuery);
+                if (matchTitle || matchDesc || matchTag) {
+                    filtered.add(item);
+                }
+            }
+            updateAdapter(filtered);
+        } else {
+            updateAdapter(libraryMaterials);
+        }
+    }
+
+    private void updateAdapter(List<Material> materials) {
+        adapter = new MaterialAdapter(materials, true, false, new MaterialAdapter.OnMaterialClickListener() {
+            @Override
+            public void onCardClick(Material item) {
+                Bundle result = new Bundle();
+                result.putSerializable("materialItem", item);
+                getParentFragmentManager().setFragmentResult("addMaterialToStorage", result);
+
+                NavController navController = NavHostFragment.findNavController(NewMaterialFragment1.this);
+                if (!navController.popBackStack(R.id.storageFragmentMain, false)) {
+                    navController.navigate(R.id.action_newMaterialFragment1_to_storageFragmentMain);
+                }
+            }
+
+            @Override
+            public void onSettingsClick(Material item) {
+                NewMaterialFragment1Directions.ActionNewMaterialFragment1ToEditMaterialFragment action =
+                        NewMaterialFragment1Directions.actionNewMaterialFragment1ToEditMaterialFragment();
+                action.setMaterialTitle(item.getTitle());
+                action.setMaterialDescription(item.getDescription());
+                action.setMaterialTag(item.getTag());
+                action.setMaterialImageUriString(item.getImageUri());
+
+                NavHostFragment.findNavController(NewMaterialFragment1.this).navigate(action);
+            }
+        });
+        binding.recyclerViewLibrary.setAdapter(adapter);
     }
 
     private void setupCard(View includeView, int iconRes, String title, boolean isActive) {

@@ -6,7 +6,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
-import com.example.diyproject.ui.storage.MaterialItem;
+import com.example.diyproject.service.classes.Material;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -27,7 +27,7 @@ public class EditInstructionViewModel extends ViewModel {
     private final MutableLiveData<List<String>> selectedCategories = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Set<String>> hashtags = new MutableLiveData<>(new LinkedHashSet<>());
     private final MutableLiveData<ArrayList<String>> selectedMaterialTitles = new MutableLiveData<>(new ArrayList<>());
-    private final MutableLiveData<List<MaterialItem>> selectedMaterialItems = new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<List<Material>> selectedMaterialItems = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<List<InstructionStep>> instructionSteps = new MutableLiveData<>(new ArrayList<>());
 
     public long getInstructionId() {
@@ -50,7 +50,6 @@ public class EditInstructionViewModel extends ViewModel {
     public void setDataLoaded(boolean dataLoaded) {
         isDataLoaded = dataLoaded;
     }
-    
 
     public LiveData<Uri> getImageUri() { return imageUri; }
     public void setImageUri(Uri uri) { imageUri.setValue(uri); }
@@ -73,8 +72,8 @@ public class EditInstructionViewModel extends ViewModel {
     public LiveData<ArrayList<String>> getSelectedMaterialTitles() { return selectedMaterialTitles; }
     public void setSelectedMaterialTitles(ArrayList<String> titles) { selectedMaterialTitles.setValue(titles); }
 
-    public LiveData<List<MaterialItem>> getSelectedMaterialItems() { return selectedMaterialItems; }
-    public void setSelectedMaterialItems(List<MaterialItem> materials) { selectedMaterialItems.setValue(materials); }
+    public LiveData<List<Material>> getSelectedMaterialItems() { return selectedMaterialItems; }
+    public void setSelectedMaterialItems(List<Material> materials) { selectedMaterialItems.setValue(materials); }
 
     public LiveData<List<InstructionStep>> getInstructionSteps() { return instructionSteps; }
     public void setInstructionSteps(List<InstructionStep> steps) { instructionSteps.setValue(steps); }

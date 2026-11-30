@@ -6,7 +6,7 @@ import android.view.ViewGroup;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.diyproject.databinding.ItemMaterialBinding;
-import com.example.diyproject.model.MaterialItem;
+import com.example.diyproject.service.classes.Material;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,17 +14,17 @@ import java.util.List;
 public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHolder>{
 
     public interface OnMaterialCheckedChangeListener {
-        void onMaterialCheckedChanged(MaterialItem item, boolean isChecked, int position);
+        void onMaterialCheckedChanged(Material item, boolean isChecked, int position);
     }
 
-    private final List<MaterialItem> items = new ArrayList<>();
+    private final List<Material> items = new ArrayList<>();
     private final OnMaterialCheckedChangeListener listener;
 
     public MaterialAdapter(OnMaterialCheckedChangeListener listener) {
         this.listener = listener;
     }
 
-    public void setItems(List<MaterialItem> newItems) {
+    public void setItems(List<Material> newItems) {
         items.clear();
         if (newItems != null) {
             items.addAll(newItems);
@@ -41,8 +41,9 @@ public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHo
         );
         return new ViewHolder(binding);
     }
+
     @Override
-    public void onBindViewHolder( ViewHolder holder, int position) {
+    public void onBindViewHolder(ViewHolder holder, int position) {
         holder.bind(items.get(position), position);
     }
 
@@ -59,7 +60,7 @@ public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHo
             this.binding = binding;
         }
 
-        void bind(MaterialItem item, int position) {
+        void bind(Material item, int position) {
             binding.tvMaterialName.setText(item.getName());
 
             binding.cbMaterialAvailable.setOnCheckedChangeListener(null);

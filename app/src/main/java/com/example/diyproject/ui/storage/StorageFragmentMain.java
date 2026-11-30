@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentStorageMainBinding;
+import com.example.diyproject.service.classes.Material;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.ArrayList;
@@ -46,7 +47,7 @@ public class StorageFragmentMain extends Fragment {
 
         // Слушатель добавления материала из библиотеки или выбора
         getParentFragmentManager().setFragmentResultListener("addMaterialToStorage", getViewLifecycleOwner(), (requestKey, result) -> {
-            MaterialItem newItem = (MaterialItem) result.getSerializable("materialItem");
+            Material newItem = (Material) result.getSerializable("materialItem");
             if (newItem != null) {
                 viewModel.addMaterial(newItem);
             }
@@ -58,23 +59,20 @@ public class StorageFragmentMain extends Fragment {
             String title = result.getString("title");
             String description = result.getString("description");
             String tag = result.getString("tag");
-            int iconRes = result.getInt("iconRes", 0);
             String imageUriString = result.getString("imageUriString");
 
-            List<MaterialItem> currentList = viewModel.getMaterials().getValue();
+            List<Material> currentList = viewModel.getMaterials().getValue();
             if (currentList != null && position >= 0 && position < currentList.size()) {
-                MaterialItem oldItem = currentList.get(position);
+                Material oldItem = currentList.get(position);
                 String newTitle = (title != null && !title.isEmpty()) ? title : oldItem.getTitle();
                 String newDesc = (description != null) ? description : oldItem.getDescription();
                 String newTag = tag;
-                int newIcon = (iconRes != 0) ? iconRes : oldItem.getIconRes();
-                String newImageUri = (imageUriString != null) ? imageUriString : oldItem.getImageUriString();
+                String newImageUri = (imageUriString != null) ? imageUriString : oldItem.getImageUri();
 
-                MaterialItem updatedItem = new MaterialItem(newTitle, newDesc, newTag, newIcon, newImageUri);
+                Material updatedItem = new Material(newTitle, newDesc, newTag, newImageUri);
                 viewModel.updateMaterial(position, updatedItem);
             } else if (title != null && !title.isEmpty()) {
-                int newIcon = (iconRes != 0) ? iconRes : R.drawable.ic_material;
-                MaterialItem newItem = new MaterialItem(title, description != null ? description : "", tag, newIcon, imageUriString);
+                Material newItem = new Material(title, description != null ? description : "", tag, imageUriString);
                 viewModel.addMaterial(newItem);
             }
         });
@@ -121,10 +119,10 @@ public class StorageFragmentMain extends Fragment {
         binding.recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
 
         if (viewModel.getMaterials().getValue() == null || viewModel.getMaterials().getValue().isEmpty()) {
-            List<MaterialItem> initial = new ArrayList<>();
-            initial.add(new MaterialItem("Лента", "30мм, синяя", null, R.drawable.ic_material));
-            initial.add(new MaterialItem("Гвозди", "5см, тонкие, в кладовой", "мелкийремонт", R.drawable.ic_material));
-            initial.add(new MaterialItem("Пряжа", "Зеленая пряжа, использовать крючок 4 мм", "новогодниеигрушки", R.drawable.ic_material));
+            List<Material> initial = new ArrayList<>();
+            initial.add(new Material("Лента", "30мм, синяя", null));
+            initial.add(new Material("Гвозди", "5см, тонкие, в кладовой", "мелкийремонт"));
+            initial.add(new Material("Пряжа", "Зеленая пряжа, использовать крючок 4 мм", "новогодниеигрушки"));
             viewModel.setMaterials(initial);
         }
 
@@ -132,18 +130,17 @@ public class StorageFragmentMain extends Fragment {
             if (materials != null) {
                 adapter = new MaterialAdapter(materials, true, false, new MaterialAdapter.OnMaterialClickListener() {
                     @Override
-                    public void onCardClick(MaterialItem item) {}
+                    public void onCardClick(Material item) {}
 
                     @Override
-                    public void onSettingsClick(MaterialItem item) {
+                    public void onSettingsClick(Material item) {
                         int index = materials.indexOf(item);
                         StorageFragmentMainDirections.ActionStorageFragmentMainToEditMaterialFragment action =
                                 StorageFragmentMainDirections.actionStorageFragmentMainToEditMaterialFragment();
                         action.setMaterialTitle(item.getTitle());
                         action.setMaterialDescription(item.getDescription());
                         action.setMaterialTag(item.getTag());
-                        action.setMaterialIconRes(item.getIconRes());
-                        action.setMaterialImageUriString(item.getImageUriString());
+                        action.setMaterialImageUriString(item.getImageUri());
                         action.setMaterialPosition(index);
 
                         NavHostFragment.findNavController(StorageFragmentMain.this).navigate(action);

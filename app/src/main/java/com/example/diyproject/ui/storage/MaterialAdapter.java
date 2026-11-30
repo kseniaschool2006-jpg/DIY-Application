@@ -4,8 +4,6 @@ import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CheckBox;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -13,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.ItemMaterialCardBinding;
+import com.example.diyproject.service.classes.Material;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -22,21 +21,21 @@ import java.util.Set;
 public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHolder> {
 
     public interface OnMaterialClickListener {
-        void onCardClick(MaterialItem item);
-        void onSettingsClick(MaterialItem item);
+        void onCardClick(Material item);
+        void onSettingsClick(Material item);
     }
 
-    private final List<MaterialItem> items;
+    private final List<Material> items;
     private final boolean showSettings;
     private final boolean showCheckBox;
     private final Set<Integer> selectedPositions = new HashSet<>();
     private final OnMaterialClickListener clickListener;
 
-    public MaterialAdapter(List<MaterialItem> items, boolean showSettings, boolean showCheckBox, OnMaterialClickListener clickListener) {
+    public MaterialAdapter(List<Material> items, boolean showSettings, boolean showCheckBox, OnMaterialClickListener clickListener) {
         this(items, showSettings, showCheckBox, null, clickListener);
     }
 
-    public MaterialAdapter(List<MaterialItem> items, boolean showSettings, boolean showCheckBox, List<String> preSelectedTitles, OnMaterialClickListener clickListener) {
+    public MaterialAdapter(List<Material> items, boolean showSettings, boolean showCheckBox, List<String> preSelectedTitles, OnMaterialClickListener clickListener) {
         this.items = items;
         this.showSettings = showSettings;
         this.showCheckBox = showCheckBox;
@@ -70,12 +69,12 @@ public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHo
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        MaterialItem item = items.get(position);
+        Material item = items.get(position);
 
-        if (item.getImageUriString() != null && !item.getImageUriString().isEmpty()) {
-            holder.binding.ivMaterialImage.setImageURI(Uri.parse(item.getImageUriString()));
+        if (item.getImageUri() != null && !item.getImageUri().isEmpty()) {
+            holder.binding.ivMaterialImage.setImageURI(Uri.parse(item.getImageUri()));
         } else {
-            holder.binding.ivMaterialImage.setImageResource(item.getIconRes());
+            holder.binding.ivMaterialImage.setImageResource(R.drawable.ic_material);
         }
 
         holder.binding.tvMaterialTitle.setText(item.getTitle());
@@ -132,9 +131,9 @@ public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHo
         List<String> tags = new ArrayList<>();
         if (tagString == null || tagString.trim().isEmpty()) return tags;
 
-        String[] parts = tagString.split("#");
+        String[] parts = tagString.split("#|\\s+");
         for (String p : parts) {
-            String clean = p.trim();
+            String clean = p.replace("#", "").trim();
             if (!clean.isEmpty() && !tags.contains(clean)) {
                 tags.add(clean);
             }
@@ -147,8 +146,8 @@ public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHo
         return items.size();
     }
 
-    public List<MaterialItem> getSelectedItems() {
-        List<MaterialItem> selected = new ArrayList<>();
+    public List<Material> getSelectedItems() {
+        List<Material> selected = new ArrayList<>();
         for (Integer pos : selectedPositions) {
             selected.add(items.get(pos));
         }

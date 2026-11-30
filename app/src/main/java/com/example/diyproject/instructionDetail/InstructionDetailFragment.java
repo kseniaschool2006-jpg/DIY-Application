@@ -2,29 +2,25 @@ package com.example.diyproject.instructionDetail;
 
 import android.net.Uri;
 import android.os.Bundle;
-
-import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
-
-import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
 import com.bumptech.glide.Glide;
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentInstructionDetailBinding;
 import com.example.diyproject.model.InstructionStepItem;
-import com.example.diyproject.model.MaterialItem;
 import com.example.diyproject.model.StepMediaItem;
-import com.google.android.material.chip.Chip;
+import com.example.diyproject.service.classes.Material;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-
 
 public class InstructionDetailFragment extends Fragment {
     public static final String ARG_INSTRUCTION_ID = "instruction_id";
@@ -40,13 +36,12 @@ public class InstructionDetailFragment extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
         binding = FragmentInstructionDetailBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
 
     @Override
-    public void onViewCreated(View view,  Bundle savedInstanceState) {
+    public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
         setupClicks();
@@ -56,7 +51,6 @@ public class InstructionDetailFragment extends Fragment {
                 ? getArguments().getLong(ARG_INSTRUCTION_ID, -1L)
                 : -1L;
 
-        // Загружаю тестовую интсрукцию
         loadSampleFrogInstruction(instructionId);
     }
 
@@ -102,13 +96,13 @@ public class InstructionDetailFragment extends Fragment {
                 "Брелок крючком"
         );
 
-        bindHashtags(Arrays.asList("Брелок", "Вязаниекрючком", "Нитки", "Рукоделие","Дляновыичков"));
+        bindHashtags(Arrays.asList("Брелок", "Вязаниекрючком", "Нитки", "Рукоделие", "Дляновыичков"));
 
         bindMaterials(Arrays.asList(
-                new MaterialItem("Зеленые нитки", true),
-                new MaterialItem("Крючок 2,5 мм или 3 мм", false),
-                new MaterialItem("Пластиковые глазки", true),
-                new MaterialItem("Кольцо для брелока", false)
+                new Material("Зеленые нитки", true),
+                new Material("Крючок 2,5 мм или 3 мм", false),
+                new Material("Пластиковые глазки", true),
+                new Material("Кольцо для брелока", false)
         ));
 
         List<InstructionStepItem> steps = Arrays.asList(
@@ -188,10 +182,9 @@ public class InstructionDetailFragment extends Fragment {
             tagView.setText(getString(R.string.tag_hash_format, cleanTag));
             binding.chipGroupHashtags.addView(tagView);
         }
-
-
     }
-    public void bindMaterials(List<MaterialItem> materials) {
+
+    public void bindMaterials(List<Material> materials) {
         materialAdapter.setItems(materials);
     }
 

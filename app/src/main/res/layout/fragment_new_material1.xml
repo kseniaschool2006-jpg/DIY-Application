@@ -41,21 +41,6 @@
                 android:layout_columnWeight="1"
                 android:layout_marginBottom="@dimen/space_s" />
 
-<!--            <include-->
-<!--                layout="@layout/item_action_card"-->
-<!--                android:id="@+id/cardSmartDetector"-->
-<!--                android:layout_width="0dp"-->
-<!--                android:layout_height="wrap_content"-->
-<!--                android:layout_columnWeight="1"-->
-<!--                android:layout_marginEnd="@dimen/space_s" />-->
-
-<!--            <include-->
-<!--                layout="@layout/item_action_card"-->
-<!--                android:id="@+id/cardInternet"-->
-<!--                android:layout_width="0dp"-->
-<!--                android:layout_height="wrap_content"-->
-<!--                android:layout_columnWeight="1" />-->
-
         </GridLayout>
 
         <LinearLayout
@@ -73,10 +58,42 @@
                 android:textAppearance="@style/TextAppearance.App.Title"
                 android:textColor="@color/color_beige_dark" />
 
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Тут будет поиск" />
+                android:layout_marginBottom="@dimen/space_s"
+                android:background="@drawable/bg_search_bar"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/space_medium"
+                android:paddingTop="12dp"
+                android:paddingEnd="@dimen/space_medium"
+                android:paddingBottom="12dp">
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/color_beige_dark" />
+
+                <EditText
+                    android:id="@+id/etSearchLibrary"
+                    style="@style/TextAppearance.App.Body"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_s"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="Поиск материалов"
+                    android:imeOptions="actionSearch"
+                    android:importantForAutofill="no"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:textColor="@color/color_beige_dark"
+                    android:textColorHint="@color/color_beige_dark_30" />
+
+            </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recyclerViewLibrary"
@@ -97,10 +114,7 @@
                 android:padding="@dimen/space_s"
                 android:text="Посмотреть все"
                 android:textAppearance="@style/TextAppearance.App.Subtext"
-                android:textColor="@color/color_beige_dark_30"
-
-                />
-
+                android:textColor="@color/color_beige_dark_30" />
 
         </LinearLayout>
 
