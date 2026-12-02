@@ -1,31 +1,19 @@
 package com.example.diyproject.service;
 
-import com.example.diyproject.service.classes.Category;
-import com.example.diyproject.service.classes.Hashtag;
-import com.example.diyproject.service.classes.Material;
-
+import com.example.diyproject.service.classes.*;
 import java.util.List;
-
 import okhttp3.ResponseBody;
 import retrofit2.Call;
-import retrofit2.http.Body;
-import retrofit2.http.DELETE;
-import retrofit2.http.GET;
-import retrofit2.http.POST;
-import retrofit2.http.PUT;
-import retrofit2.http.Path;
-import retrofit2.http.Query;
+import retrofit2.http.*;
 
 public interface JSONPlaceHolderApi {
 
+    //  МАТЕРИАЛЫ
     @GET("/api/materials")
     Call<List<Material>> getAllMaterials();
 
     @GET("/api/materials/{id}")
     Call<Material> getMaterialById(@Path("id") Long id);
-
-    @POST("/api/materials")
-    Call<Material> createMaterial(@Body Material material);
 
     @PUT("/api/materials/{id}")
     Call<Material> updateMaterial(@Path("id") Long id, @Body Material material);
@@ -33,12 +21,9 @@ public interface JSONPlaceHolderApi {
     @DELETE("/api/materials/{id}")
     Call<ResponseBody> deleteMaterial(@Path("id") Long id);
 
-
-    // Поиск (название, описание, хештег)
     @GET("/api/materials/search")
     Call<List<Material>> searchMaterials(@Query("query") String query);
 
-    // Фильтр по категории
     @GET("/api/materials/by-category/{categoryId}")
     Call<List<Material>> getMaterialsByCategory(@Path("categoryId") Long categoryId);
 
@@ -59,9 +44,61 @@ public interface JSONPlaceHolderApi {
     Call<ResponseBody> deleteHashtag(@Path("id") Long id);
 
 
-
-
-    //Категории
+    //КАТЕГОРИИ
     @GET("/api/categories")
     Call<List<Category>> getAllCategories();
+
+    @POST("/api/categories")
+    Call<Category> createCategory(@Body Category category);
+
+    @DELETE("/api/categories/{id}")
+    Call<ResponseBody> deleteCategory(@Path("id") Long id);
+
+
+    //ИНСТРУКЦИИ
+    @POST("/api/instructions")
+    Call<Instruction> createInstruction(@Body Instruction instruction);
+
+
+
+    //ШАГИ ИНСТРУКЦИИ
+    @POST("/api/steps")
+    Call<InstructionStep> createStep(@Query("instructionId") Long instructionId, @Body InstructionStep step);
+
+    @GET("/api/steps")
+    Call<List<InstructionStep>> getAllSteps();
+
+    @PUT("/api/steps/{id}")
+    Call<InstructionStep> updateStep(@Path("id") Long id, @Body InstructionStep step);
+
+    @DELETE("/api/steps/{id}")
+    Call<ResponseBody> deleteStep(@Path("id") Long id);
+
+
+    //ПОЛЬЗОВАТЕЛЬ
+    @GET("/api/users/by-username/{username}")
+    Call<User> getUserByUsername(@Path("username") String username);
+
+    //Материалы пользователя
+    @GET("/api/users/{userId}/materials")
+    Call<List<Material>> getUserMaterials(@Path("userId") Long userId);
+
+    @POST("/api/users/{userId}/materials")
+    Call<Material> createMaterialForUser(@Path("userId") Long userId, @Body Material material);
+
+    @POST("/api/users/{userId}/materials/{materialId}")
+    Call<ResponseBody> addMaterialToUser(@Path("userId") Long userId, @Path("materialId") Long materialId);
+    @DELETE("/api/users/{userId}/materials/{materialId}")
+    Call<ResponseBody> removeMaterialFromUser(@Path("userId") Long userId, @Path("materialId") Long materialId);
+
+    // Инструкции пользователя
+    @GET("/api/users/{userId}/instructions")
+    Call<List<Instruction>> getUserInstructions(@Path("userId") Long userId);
+
+    @POST("/api/users/{userId}/instructions")
+    Call<Instruction> createInstructionForUser(@Path("userId") Long userId, @Body Instruction instruction);
+    @POST("/api/users/{userId}/instructions/{instructionId}")
+    Call<ResponseBody> addInstructionToUser(@Path("userId") Long userId, @Path("instructionId") Long instructionId);
+    @DELETE("/api/users/{userId}/instructions/{instructionId}")
+    Call<ResponseBody> removeInstructionFromUser(@Path("userId") Long userId, @Path("instructionId") Long instructionId);
 }

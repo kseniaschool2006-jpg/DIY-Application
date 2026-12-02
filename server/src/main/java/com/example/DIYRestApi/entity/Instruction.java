@@ -40,7 +40,8 @@ public class Instruction {
     private Set<Material> materials = new HashSet<>();
 
     private Boolean commentsDisabled = false;
-    private LocalDateTime createdAt = LocalDateTime.now();
+    @Column(length = 50)
+    private String timeToComplete;
 
 
     @OneToMany(mappedBy = "instruction", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -121,12 +122,28 @@ public class Instruction {
         this.commentsDisabled = commentsDisabled;
     }
 
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
+    public Set<Album> getAlbums() {
+        return albums;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
+    public void setAlbums(Set<Album> albums) {
+        this.albums = albums;
+    }
+
+    public Set<User> getUsers() {
+        return users;
+    }
+
+    public void setUsers(Set<User> users) {
+        this.users = users;
+    }
+
+    public String getTimeToComplete() {
+        return timeToComplete;
+    }
+
+    public void setTimeToComplete(String timeToComplete) {
+        this.timeToComplete = timeToComplete;
     }
 
     public Set<InstructionStep> getSteps() {

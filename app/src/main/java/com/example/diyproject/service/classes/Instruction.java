@@ -13,7 +13,7 @@ public class Instruction implements Serializable {
     private List<Hashtag> hashtags;
     private List<Material> materials;
     private Boolean commentsDisabled;
-    private String createdFor;
+    private String timeToComplete;
     private List<InstructionStep> steps;
 
     public Instruction() {}
@@ -43,8 +43,13 @@ public class Instruction implements Serializable {
     public Boolean getCommentsDisabled() { return commentsDisabled; }
     public void setCommentsDisabled(Boolean commentsDisabled) { this.commentsDisabled = commentsDisabled; }
 
-    public String getCreatedAt() { return createdFor; }
-    public void setCreatedAt(String createdAt) { this.createdFor = createdAt; }
+    public String getTimeToComplete() {
+        return timeToComplete;
+    }
+
+    public void setTimeToComplete(String timeToComplete) {
+        this.timeToComplete = timeToComplete;
+    }
 
     public List<InstructionStep> getSteps() { return steps; }
     public void setSteps(List<InstructionStep> steps) { this.steps = steps; }
