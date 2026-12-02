@@ -18,12 +18,14 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentMaterialSelectionBinding;
 import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.TestUserSession;
 import com.example.diyproject.service.classes.Material;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -122,43 +124,24 @@ public class MaterialSelectionFragment extends Fragment {
         call.enqueue(new Callback<List<Material>>() {
             @Override
             public void onResponse(Call<List<Material>> call, Response<List<Material>> response) {
-                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                if (response.isSuccessful() && response.body() != null) {
                     updateAdapter(response.body());
                 } else {
-                    useFallbackMaterials(query);
+                    if (isAdded()) {
+                        Toast.makeText(requireContext(), "Не удалось загрузить материалы из БД", Toast.LENGTH_SHORT).show();
+                    }
+                    updateAdapter(new ArrayList<>());
                 }
             }
 
             @Override
             public void onFailure(Call<List<Material>> call, Throwable t) {
-                useFallbackMaterials(query);
+                if (isAdded()) {
+                    Toast.makeText(requireContext(), "Ошибка соединения с БД: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+                updateAdapter(new ArrayList<>());
             }
         });
-    }
-
-    private void useFallbackMaterials(String query) {
-        List<Material> materials = new ArrayList<>();
-        materials.add(new Material("Пряжа", "Зеленая, 4мм", "вязание"));
-        materials.add(new Material("Гвозди", "5см, тонкие", "ремонт"));
-        materials.add(new Material("Нитки", "Белые, хлопок", "шитье"));
-        materials.add(new Material("Бисер", "Мелкий, красный", "рукоделие"));
-        materials.add(new Material("Крючок", "3мм", "вязание"));
-
-        if (query != null && !query.trim().isEmpty()) {
-            String cleanQuery = query.replace("#", "").toLowerCase().trim();
-            List<Material> filtered = new ArrayList<>();
-            for (Material item : materials) {
-                boolean matchTitle = item.getTitle() != null && item.getTitle().toLowerCase().contains(cleanQuery);
-                boolean matchDesc = item.getDescription() != null && item.getDescription().toLowerCase().contains(cleanQuery);
-                boolean matchTag = item.getTag() != null && item.getTag().toLowerCase().contains(cleanQuery);
-                if (matchTitle || matchDesc || matchTag) {
-                    filtered.add(item);
-                }
-            }
-            updateAdapter(filtered);
-        } else {
-            updateAdapter(materials);
-        }
     }
 
     private void updateAdapter(List<Material> materials) {
@@ -166,6 +149,15 @@ public class MaterialSelectionFragment extends Fragment {
             @Override
             public void onCardClick(Material item) {
                 if (showSettings) {
+                    if (item.getId() != null) {
+                        NetworkService.getInstance().getApi()
+                                .addMaterialToUser(TestUserSession.getUserId(), item.getId())
+                                .enqueue(new Callback<ResponseBody>() {
+                                    @Override public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {}
+                                    @Override public void onFailure(Call<ResponseBody> call, Throwable t) {}
+                                });
+                    }
+
                     Bundle result = new Bundle();
                     result.putSerializable("materialItem", item);
                     getParentFragmentManager().setFragmentResult("addMaterialToStorage", result);

@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,11 +16,17 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentStorageMainBinding;
+import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.classes.Category;
 import com.example.diyproject.service.classes.Material;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class StorageFragmentMain extends Fragment {
 
@@ -38,43 +45,36 @@ public class StorageFragmentMain extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // Инициализируем ViewModel на уровне Activity, чтобы данные сохранялись между переходами
         viewModel = new ViewModelProvider(requireActivity()).get(StorageViewModel.class);
 
-        List<String> categories = loadCategoriesFromDatabase();
-        setupTabs(categories);
         setupRecyclerView();
+        loadCategoriesFromDatabase();
+        fetchAllMaterialsFromDatabase();
 
-        // Слушатель добавления материала из библиотеки или выбора
         getParentFragmentManager().setFragmentResultListener("addMaterialToStorage", getViewLifecycleOwner(), (requestKey, result) -> {
             Material newItem = (Material) result.getSerializable("materialItem");
             if (newItem != null) {
                 viewModel.addMaterial(newItem);
             }
+            fetchAllMaterialsFromDatabase();
+            loadCategoriesFromDatabase();
         });
 
-        // Слушатель сохранения/редактирования материала из EditMaterialFragment
         getParentFragmentManager().setFragmentResultListener("editMaterialSaveRequest", getViewLifecycleOwner(), (requestKey, result) -> {
             int position = result.getInt("position", -1);
-            String title = result.getString("title");
-            String description = result.getString("description");
-            String tag = result.getString("tag");
-            String imageUriString = result.getString("imageUriString");
+            Material savedItem = (Material) result.getSerializable("materialItem");
 
-            List<Material> currentList = viewModel.getMaterials().getValue();
-            if (currentList != null && position >= 0 && position < currentList.size()) {
-                Material oldItem = currentList.get(position);
-                String newTitle = (title != null && !title.isEmpty()) ? title : oldItem.getTitle();
-                String newDesc = (description != null) ? description : oldItem.getDescription();
-                String newTag = tag;
-                String newImageUri = (imageUriString != null) ? imageUriString : oldItem.getImageUri();
-
-                Material updatedItem = new Material(newTitle, newDesc, newTag, newImageUri);
-                viewModel.updateMaterial(position, updatedItem);
-            } else if (title != null && !title.isEmpty()) {
-                Material newItem = new Material(title, description != null ? description : "", tag, imageUriString);
-                viewModel.addMaterial(newItem);
+            if (savedItem != null) {
+                List<Material> currentList = viewModel.getMaterials().getValue();
+                if (currentList != null && position >= 0 && position < currentList.size()) {
+                    viewModel.updateMaterial(position, savedItem);
+                } else {
+                    viewModel.addMaterial(savedItem);
+                }
             }
+
+            fetchAllMaterialsFromDatabase();
+            loadCategoriesFromDatabase();
         });
 
         binding.fabMain.setOnClickListener(v -> {
@@ -83,28 +83,73 @@ public class StorageFragmentMain extends Fragment {
         });
     }
 
-    private List<String> loadCategoriesFromDatabase() {
-        List<String> categories = new ArrayList<>();
-        categories.add("Все");
-        categories.add("Рукоделие");
-        categories.add("Ремонт");
-        categories.add("Сад");
-        return categories;
+    private void fetchAllMaterialsFromDatabase() {
+        NetworkService.getInstance().getApi()
+                .getAllMaterials()
+                .enqueue(new Callback<List<Material>>() {
+                    @Override
+                    public void onResponse(Call<List<Material>> call, Response<List<Material>> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            viewModel.setMaterials(response.body());
+                        } else {
+                            if (isAdded()) {
+                                Toast.makeText(requireContext(), "Не удалось загрузить материалы из БД", Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<List<Material>> call, Throwable t) {
+                        if (isAdded()) {
+                            Toast.makeText(requireContext(), "Ошибка подключения к БД: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
     }
 
-    private void setupTabs(List<String> categories) {
+    private void loadCategoriesFromDatabase() {
+        NetworkService.getInstance().getApi().getCategoriesWithMaterials().enqueue(new Callback<List<Category>>() {
+            @Override
+            public void onResponse(Call<List<Category>> call, Response<List<Category>> response) {
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    setupTabs(response.body());
+                } else {
+                    setupTabs(new ArrayList<>());
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Category>> call, Throwable t) {
+                setupTabs(new ArrayList<>());
+            }
+        });
+    }
+
+    private void setupTabs(List<Category> categories) {
         binding.tabLayout.removeAllTabs();
 
-        for (String category : categories) {
+        TabLayout.Tab allTab = binding.tabLayout.newTab();
+        allTab.setText("Все");
+        binding.tabLayout.addTab(allTab);
+
+        for (Category category : categories) {
             TabLayout.Tab tab = binding.tabLayout.newTab();
-            tab.setText(category);
+            tab.setText(category.getName());
+            tab.setTag(category.getId());
             binding.tabLayout.addTab(tab);
         }
 
         binding.tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
-                String selectedCategory = tab.getText().toString();
+                if (tab.getPosition() == 0) {
+                    fetchAllMaterialsFromDatabase();
+                } else {
+                    Long categoryId = (Long) tab.getTag();
+                    if (categoryId != null) {
+                        fetchUserMaterialsByCategory(categoryId);
+                    }
+                }
             }
 
             @Override
@@ -115,16 +160,28 @@ public class StorageFragmentMain extends Fragment {
         });
     }
 
+    private void fetchUserMaterialsByCategory(Long categoryId) {
+        NetworkService.getInstance().getApi()
+                .getMaterialsByCategory(categoryId)
+                .enqueue(new Callback<List<Material>>() {
+                    @Override
+                    public void onResponse(Call<List<Material>> call, Response<List<Material>> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            viewModel.setMaterials(response.body());
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<List<Material>> call, Throwable t) {
+                        if (isAdded()) {
+                            Toast.makeText(requireContext(), "Ошибка загрузки категории из БД", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
+    }
+
     private void setupRecyclerView() {
         binding.recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
-
-        if (viewModel.getMaterials().getValue() == null || viewModel.getMaterials().getValue().isEmpty()) {
-            List<Material> initial = new ArrayList<>();
-            initial.add(new Material("Лента", "30мм, синяя", null));
-            initial.add(new Material("Гвозди", "5см, тонкие, в кладовой", "мелкийремонт"));
-            initial.add(new Material("Пряжа", "Зеленая пряжа, использовать крючок 4 мм", "новогодниеигрушки"));
-            viewModel.setMaterials(initial);
-        }
 
         viewModel.getMaterials().observe(getViewLifecycleOwner(), materials -> {
             if (materials != null) {
@@ -137,11 +194,24 @@ public class StorageFragmentMain extends Fragment {
                         int index = materials.indexOf(item);
                         StorageFragmentMainDirections.ActionStorageFragmentMainToEditMaterialFragment action =
                                 StorageFragmentMainDirections.actionStorageFragmentMainToEditMaterialFragment();
+                        action.setMaterialId(item.getId() != null ? item.getId() : -1L);
                         action.setMaterialTitle(item.getTitle());
                         action.setMaterialDescription(item.getDescription());
                         action.setMaterialTag(item.getTag());
                         action.setMaterialImageUriString(item.getImageUri());
                         action.setMaterialPosition(index);
+
+                        if (item.getCategories() != null && !item.getCategories().isEmpty()) {
+                            List<String> names = new ArrayList<>();
+                            for (Category c : item.getCategories()) {
+                                if (c != null && c.getName() != null) {
+                                    names.add(c.getName());
+                                }
+                            }
+                            if (!names.isEmpty()) {
+                                action.setMaterialCategories(names.toArray(new String[0]));
+                            }
+                        }
 
                         NavHostFragment.findNavController(StorageFragmentMain.this).navigate(action);
                     }

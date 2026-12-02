@@ -29,22 +29,31 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.DialogAddHashtagBinding;
 import com.example.diyproject.databinding.FragmentEditMaterialBinding;
+import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.TestUserSession;
+import com.example.diyproject.service.classes.Category;
+import com.example.diyproject.service.classes.Hashtag;
+import com.example.diyproject.service.classes.Material;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
 public class EditMaterialFragment extends Fragment {
 
     private final Set<String> hashtagSet = new LinkedHashSet<>();
     private boolean isUpdatingDescription = false;
     private ActivityResultLauncher<PickVisualMediaRequest> pickMedia;
-    private int currentIconRes = R.drawable.ic_material;
     private Uri selectedImageUri = null;
 
     private EditMaterialViewModel viewModel;
@@ -106,6 +115,8 @@ public class EditMaterialFragment extends Fragment {
             ArrayList<String> selectedThemes = result.getStringArrayList("selectedThemes");
             if (selectedThemes != null) {
                 viewModel.setSelectedCategories(selectedThemes);
+            } else {
+                viewModel.setSelectedCategories(new ArrayList<>());
             }
         });
 
@@ -119,6 +130,9 @@ public class EditMaterialFragment extends Fragment {
                     chip.setText(theme);
                     binding.cardCategory.chipGroup.addView(chip);
                 }
+            } else {
+                binding.cardCategory.chipGroup.removeAllViews();
+                binding.cardCategory.chipGroup.setVisibility(View.GONE);
             }
         });
 
@@ -207,6 +221,7 @@ public class EditMaterialFragment extends Fragment {
         });
 
         int targetPosition = -1;
+        long editMaterialId = -1L;
         if (getArguments() != null) {
             EditMaterialFragmentArgs args = EditMaterialFragmentArgs.fromBundle(getArguments());
             String title = args.getMaterialTitle();
@@ -215,6 +230,7 @@ public class EditMaterialFragment extends Fragment {
             int iconRes = args.getMaterialIconRes();
             String imageUriStr = args.getMaterialImageUriString();
             targetPosition = args.getMaterialPosition();
+            editMaterialId = args.getMaterialId();
 
             if (title != null && !title.isEmpty() && (viewModel.getTitle().getValue() == null || viewModel.getTitle().getValue().isEmpty())) {
                 binding.cardTitle.etTitle.setText(title);
@@ -225,7 +241,6 @@ public class EditMaterialFragment extends Fragment {
                 viewModel.setDescription(description);
             }
             if (iconRes != 0) {
-                currentIconRes = iconRes;
                 if (selectedImageUri == null) {
                     binding.ivMaterialImage.setImageResource(iconRes);
                 }
@@ -244,9 +259,44 @@ public class EditMaterialFragment extends Fragment {
                 }
                 viewModel.setHashtags(new LinkedHashSet<>(hashtagSet));
             }
+
+            String[] categoriesArray = args.getMaterialCategories();
+            if (categoriesArray != null && categoriesArray.length > 0 && (viewModel.getSelectedCategories().getValue() == null || viewModel.getSelectedCategories().getValue().isEmpty())) {
+                List<String> catList = new ArrayList<>(Arrays.asList(categoriesArray));
+                viewModel.setSelectedCategories(catList);
+            }
         }
 
+        // Если редактируем существующий материал, один раз загружаем его свежие категории из БД по ID
+        if (editMaterialId != -1L && !viewModel.isDataLoaded()) {
+            viewModel.setDataLoaded(true);
+            NetworkService.getInstance().getApi().getMaterialById(editMaterialId).enqueue(new Callback<Material>() {
+                @Override
+                public void onResponse(Call<Material> call, Response<Material> response) {
+                    if (response.isSuccessful() && response.body() != null) {
+                        Material m = response.body();
+                        if (m.getCategories() != null && !m.getCategories().isEmpty()) {
+                            List<String> catNames = new ArrayList<>();
+                            for (Category c : m.getCategories()) {
+                                if (c != null && c.getName() != null) {
+                                    catNames.add(c.getName());
+                                }
+                            }
+                            if (!catNames.isEmpty()) {
+                                viewModel.setSelectedCategories(catNames);
+                            }
+                        }
+                    }
+                }
+
+                @Override
+                public void onFailure(Call<Material> call, Throwable t) {}
+            });
+        }
+
+        final long targetMaterialId = editMaterialId;
         final int position = targetPosition;
+
         binding.btnSave.setOnClickListener(v -> {
             String updatedTitle = binding.cardTitle.etTitle.getText().toString().trim();
             String updatedDesc = binding.cardDescription.etDescription.getText().toString().trim();
@@ -263,39 +313,102 @@ public class EditMaterialFragment extends Fragment {
 
             String imageUriString = (selectedImageUri != null) ? selectedImageUri.toString() : null;
 
-            Bundle result = new Bundle();
-            result.putInt("position", position);
-            result.putString("title", updatedTitle);
-            result.putString("description", updatedDesc);
-            result.putString("tag", updatedTag);
-            result.putInt("iconRes", currentIconRes);
-            result.putString("imageUriString", imageUriString);
+            final String finalUpdatedTag = updatedTag;
+            if (!updatedTitle.isEmpty()) {
+                // Перед отправкой загружаем актуальный список категорий БД, чтобы подставить реальные ID категорий
+                NetworkService.getInstance().getApi().getAllCategories().enqueue(new Callback<List<Category>>() {
+                    @Override
+                    public void onResponse(Call<List<Category>> call, Response<List<Category>> response) {
+                        List<Category> dbCategories = (response.isSuccessful() && response.body() != null) ? response.body() : new ArrayList<>();
+                        sendMaterialToServer(updatedTitle, updatedDesc, finalUpdatedTag, imageUriString, targetMaterialId, position, dbCategories);
+                    }
 
-            getParentFragmentManager().setFragmentResult("editMaterialSaveRequest", result);
-
-            NavController navController = NavHostFragment.findNavController(EditMaterialFragment.this);
-            if (!navController.popBackStack(R.id.storageFragmentMain, false)) {
-                NavDirections action =
-                        EditMaterialFragmentDirections.actionEditMaterialFragmentToStorageFragmentMain();
-                navController.navigate(action);
+                    @Override
+                    public void onFailure(Call<List<Category>> call, Throwable t) {
+                        sendMaterialToServer(updatedTitle, updatedDesc, finalUpdatedTag, imageUriString, targetMaterialId, position, new ArrayList<>());
+                    }
+                });
+            } else {
+                Toast.makeText(requireContext(), "Введите название материала", Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    private void openCategorySelection() {
-        ArrayList<String> currentThemes = new ArrayList<>();
-        for (int i = 0; i < binding.cardCategory.chipGroup.getChildCount(); i++) {
-            Chip chip = (Chip) binding.cardCategory.chipGroup.getChildAt(i);
-            currentThemes.add(chip.getText().toString());
-        }
+    private void sendMaterialToServer(String updatedTitle, String updatedDesc, String updatedTag, String imageUriString, long targetMaterialId, int position, List<Category> dbCategories) {
+        Material materialForApi = new Material(updatedTitle, updatedDesc, updatedTag, imageUriString);
 
+        List<String> selectedCatNames = viewModel.getSelectedCategories().getValue();
+        List<Category> catList = new ArrayList<>();
+        if (selectedCatNames != null && !selectedCatNames.isEmpty()) {
+            for (String name : selectedCatNames) {
+                if (name == null || name.trim().isEmpty()) continue;
+                Category matched = null;
+                for (Category dbCat : dbCategories) {
+                    if (dbCat != null && dbCat.getName() != null && dbCat.getName().trim().equalsIgnoreCase(name.trim())) {
+                        matched = dbCat;
+                        break;
+                    }
+                }
+                if (matched != null) {
+                    catList.add(matched);
+                } else {
+                    Category c = new Category();
+                    c.setName(name.trim());
+                    catList.add(c);
+                }
+            }
+        }
+        materialForApi.setCategories(catList);
+
+        Callback<Material> saveCallback = new Callback<Material>() {
+            @Override
+            public void onResponse(Call<Material> call, Response<Material> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    Toast.makeText(requireContext(), "Материал успешно сохранен в БД!", Toast.LENGTH_SHORT).show();
+                    Material savedItem = response.body();
+
+                    Bundle result = new Bundle();
+                    result.putInt("position", position);
+                    result.putSerializable("materialItem", savedItem);
+                    getParentFragmentManager().setFragmentResult("editMaterialSaveRequest", result);
+
+                    NavController navController = NavHostFragment.findNavController(EditMaterialFragment.this);
+                    if (!navController.popBackStack(R.id.storageFragmentMain, false)) {
+                        NavDirections action = EditMaterialFragmentDirections.actionEditMaterialFragmentToStorageFragmentMain();
+                        navController.navigate(action);
+                    }
+                } else {
+                    Toast.makeText(requireContext(), "Ошибка БД (" + response.code() + "): " + response.message(), Toast.LENGTH_LONG).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Material> call, Throwable t) {
+                Toast.makeText(requireContext(), "Ошибка подключения к БД при сохранении: " + t.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        };
+
+        if (targetMaterialId != -1L) {
+            materialForApi.setId(targetMaterialId);
+            NetworkService.getInstance().getApi()
+                    .updateMaterial(targetMaterialId, materialForApi)
+                    .enqueue(saveCallback);
+        } else {
+            NetworkService.getInstance().getApi()
+                    .createMaterialForUser(TestUserSession.getUserId(), materialForApi)
+                    .enqueue(saveCallback);
+        }
+    }
+
+    private void openCategorySelection() {
+        List<String> currentCategories = viewModel.getSelectedCategories().getValue();
         EditMaterialFragmentDirections.ActionEditMaterialFragmentToCategorySelectionFragment action =
                 EditMaterialFragmentDirections.actionEditMaterialFragmentToCategorySelectionFragment();
 
-        if (currentThemes.isEmpty()) {
-            action.setSelectedThemes(null);
+        if (currentCategories != null && !currentCategories.isEmpty()) {
+            action.setSelectedThemes(currentCategories.toArray(new String[0]));
         } else {
-            action.setSelectedThemes(currentThemes.toArray(new String[0]));
+            action.setSelectedThemes(null);
         }
 
         NavHostFragment.findNavController(this).navigate(action);
@@ -346,11 +459,28 @@ public class EditMaterialFragment extends Fragment {
         }
         dialog.show();
 
-        String[] popularTags = {"вязание", "ремонт", "игрушки", "пряжа", "шитье", "реставрация", "поделки", "новогодние"};
+        // Загрузка списков хэштегов из БД
+        NetworkService.getInstance().getApi().getAllHashtags().enqueue(new Callback<List<Hashtag>>() {
+            @Override
+            public void onResponse(Call<List<Hashtag>> call, Response<List<Hashtag>> response) {
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    List<String> tagNames = new ArrayList<>();
+                    for (Hashtag h : response.body()) {
+                        if (h != null && h.getName() != null && !h.getName().trim().isEmpty()) {
+                            tagNames.add(h.getName().replace("#", "").trim());
+                        }
+                    }
+                    if (!tagNames.isEmpty()) {
+                        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
+                                R.layout.item_dropdown_tag, tagNames);
+                        dialogBinding.etNewTag.setAdapter(adapter);
+                    }
+                }
+            }
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
-                R.layout.item_dropdown_tag, popularTags);
-        dialogBinding.etNewTag.setAdapter(adapter);
+            @Override
+            public void onFailure(Call<List<Hashtag>> call, Throwable t) {}
+        });
 
         dialogBinding.etNewTag.setOnItemClickListener((parent, view, position, id) -> {
             String selectedTag = (String) parent.getItemAtPosition(position);

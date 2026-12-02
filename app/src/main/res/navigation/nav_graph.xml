@@ -60,6 +60,10 @@
         android:label="fragment_edit_material"
         tools:layout="@layout/fragment_edit_material" >
         <argument
+            android:name="materialId"
+            app:argType="long"
+            android:defaultValue="-1L" />
+        <argument
             android:name="materialTitle"
             app:argType="string"
             app:nullable="true"
@@ -87,6 +91,11 @@
             android:name="materialPosition"
             app:argType="integer"
             android:defaultValue="-1" />
+        <argument
+            android:name="materialCategories"
+            app:argType="string[]"
+            app:nullable="true"
+            android:defaultValue="@null" />
         <action
             android:id="@+id/action_editMaterialFragment_to_categorySelectionFragment"
             app:destination="@id/categorySelectionFragment" />

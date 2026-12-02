@@ -13,12 +13,22 @@ import java.util.Set;
 
 public class EditMaterialViewModel extends ViewModel {
 
+    private boolean isDataLoaded = false;
+
     private final MutableLiveData<Uri> imageUri = new MutableLiveData<>();
     private final MutableLiveData<String> title = new MutableLiveData<>("");
     private final MutableLiveData<String> description = new MutableLiveData<>("");
 
     private final MutableLiveData<List<String>> selectedCategories = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Set<String>> hashtags = new MutableLiveData<>(new LinkedHashSet<>());
+
+    public boolean isDataLoaded() {
+        return isDataLoaded;
+    }
+
+    public void setDataLoaded(boolean loaded) {
+        this.isDataLoaded = loaded;
+    }
 
     public LiveData<Uri> getImageUri() { return imageUri; }
     public void setImageUri(Uri uri) { imageUri.setValue(uri); }

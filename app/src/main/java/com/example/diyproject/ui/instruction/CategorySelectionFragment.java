@@ -14,10 +14,16 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentCategorySelectionBinding;
+import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.classes.Category;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class CategorySelectionFragment extends Fragment {
 
@@ -36,12 +42,6 @@ public class CategorySelectionFragment extends Fragment {
 
         setupToolbar();
 
-        List<String> categories = new ArrayList<>();
-        categories.add("Ремонт");
-        categories.add("Рукоделие");
-        categories.add("Реставрация");
-        categories.add("Шитье");
-
         ArrayList<String> preSelected = new ArrayList<>();
         if (getArguments() != null) {
             CategorySelectionFragmentArgs args = CategorySelectionFragmentArgs.fromBundle(getArguments());
@@ -52,20 +52,58 @@ public class CategorySelectionFragment extends Fragment {
         }
 
         binding.recyclerViewCategories.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new CategoryAdapter(categories, preSelected);
-        binding.recyclerViewCategories.setAdapter(adapter);
+
+        // Загружаем список категорий из базы данных
+        fetchCategoriesFromDatabase(preSelected);
 
         binding.btnSelect.setOnClickListener(v -> {
-            List<String> selected = adapter.getSelectedCategories();
-            if (!selected.isEmpty()) {
-                Bundle result = new Bundle();
-                result.putStringArrayList("selectedThemes", new ArrayList<>(selected));
-                getParentFragmentManager().setFragmentResult("themeRequest", result);
-                NavHostFragment.findNavController(CategorySelectionFragment.this).popBackStack();
-            } else {
-                Toast.makeText(requireContext(), "Выберите хотя бы одну тему", Toast.LENGTH_SHORT).show();
+            if (adapter != null) {
+                List<String> selected = adapter.getSelectedCategories();
+                if (!selected.isEmpty()) {
+                    Bundle result = new Bundle();
+                    result.putStringArrayList("selectedThemes", new ArrayList<>(selected));
+                    getParentFragmentManager().setFragmentResult("themeRequest", result);
+                    NavHostFragment.findNavController(CategorySelectionFragment.this).popBackStack();
+                } else {
+                    Toast.makeText(requireContext(), "Выберите хотя бы одну тему", Toast.LENGTH_SHORT).show();
+                }
             }
         });
+    }
+
+    private void fetchCategoriesFromDatabase(ArrayList<String> preSelected) {
+        NetworkService.getInstance().getApi().getAllCategories().enqueue(new Callback<List<Category>>() {
+            @Override
+            public void onResponse(Call<List<Category>> call, Response<List<Category>> response) {
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    List<String> categoryNames = new ArrayList<>();
+                    for (Category c : response.body()) {
+                        if (c != null && c.getName() != null && !c.getName().trim().isEmpty()) {
+                            categoryNames.add(c.getName());
+                        }
+                    }
+                    updateAdapter(categoryNames, preSelected);
+                } else {
+                    if (isAdded()) {
+                        Toast.makeText(requireContext(), "Не удалось загрузить категории из БД", Toast.LENGTH_SHORT).show();
+                    }
+                    updateAdapter(new ArrayList<>(), preSelected);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Category>> call, Throwable t) {
+                if (isAdded()) {
+                    Toast.makeText(requireContext(), "Ошибка соединения с БД: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+                updateAdapter(new ArrayList<>(), preSelected);
+            }
+        });
+    }
+
+    private void updateAdapter(List<String> categories, ArrayList<String> preSelected) {
+        adapter = new CategoryAdapter(categories, preSelected);
+        binding.recyclerViewCategories.setAdapter(adapter);
     }
 
     private void setupToolbar() {

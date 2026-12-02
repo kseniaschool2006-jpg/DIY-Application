@@ -52,4 +52,10 @@ public class CategoryController {
         repository.delete(category);
         return ResponseEntity.ok().build();
     }
+
+
+    @GetMapping("/with-materials")
+    public List<Category> getCategoriesWithMaterials() {
+        return repository.findCategoriesWithMaterials();
+    }
 }

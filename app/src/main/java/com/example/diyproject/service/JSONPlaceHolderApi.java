@@ -54,6 +54,9 @@ public interface JSONPlaceHolderApi {
     @DELETE("/api/categories/{id}")
     Call<ResponseBody> deleteCategory(@Path("id") Long id);
 
+    @GET("/api/categories/with-materials")
+    Call<List<Category>> getCategoriesWithMaterials();
+
 
     //ИНСТРУКЦИИ
     @POST("/api/instructions")

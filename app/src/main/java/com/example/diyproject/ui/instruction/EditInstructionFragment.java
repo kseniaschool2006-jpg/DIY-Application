@@ -32,9 +32,15 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.DialogAddHashtagBinding;
 import com.example.diyproject.databinding.FragmentEditInstructionBinding;
+import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.classes.Hashtag;
 import com.example.diyproject.service.classes.Material;
 import com.example.diyproject.ui.common.SaveDraftBottomSheet;
 import com.example.diyproject.ui.storage.MaterialAdapter;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 
@@ -495,11 +501,28 @@ public class EditInstructionFragment extends Fragment {
         }
         dialog.show();
 
-        String[] popularTags = {"вязание", "ремонт", "игрушки", "пряжа", "шитье", "реставрация", "поделки", "новогодние"};
+        // Загрузка динамических хэштегов из БД
+        NetworkService.getInstance().getApi().getAllHashtags().enqueue(new Callback<List<Hashtag>>() {
+            @Override
+            public void onResponse(Call<List<Hashtag>> call, Response<List<Hashtag>> response) {
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    List<String> tagNames = new ArrayList<>();
+                    for (Hashtag h : response.body()) {
+                        if (h != null && h.getName() != null && !h.getName().trim().isEmpty()) {
+                            tagNames.add(h.getName().replace("#", "").trim());
+                        }
+                    }
+                    if (!tagNames.isEmpty()) {
+                        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
+                                R.layout.item_dropdown_tag, tagNames);
+                        dialogBinding.etNewTag.setAdapter(adapter);
+                    }
+                }
+            }
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
-                R.layout.item_dropdown_tag, popularTags);
-        dialogBinding.etNewTag.setAdapter(adapter);
+            @Override
+            public void onFailure(Call<List<Hashtag>> call, Throwable t) {}
+        });
 
         dialogBinding.etNewTag.setOnItemClickListener((parent, view, position, id) -> {
             String selectedTag = (String) parent.getItemAtPosition(position);

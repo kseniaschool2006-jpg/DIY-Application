@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
@@ -28,6 +29,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentNewMaterial1Binding;
 import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.TestUserSession;
 import com.example.diyproject.service.classes.Material;
 import com.google.android.material.card.MaterialCardView;
 
@@ -36,6 +38,7 @@ import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -149,49 +152,41 @@ public class NewMaterialFragment1 extends Fragment {
         call.enqueue(new Callback<List<Material>>() {
             @Override
             public void onResponse(Call<List<Material>> call, Response<List<Material>> response) {
-                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                if (response.isSuccessful() && response.body() != null) {
                     List<Material> materials = response.body();
                     List<Material> preview = materials.size() > 3 ? materials.subList(0, 3) : materials;
                     updateAdapter(preview);
                 } else {
-                    useFallbackLibraryMaterials(query);
+                    if (isAdded()) {
+                        Toast.makeText(requireContext(), "Ошибка ответа БД при поиске материалов", Toast.LENGTH_SHORT).show();
+                    }
+                    updateAdapter(new ArrayList<>());
                 }
             }
 
             @Override
             public void onFailure(Call<List<Material>> call, Throwable t) {
-                useFallbackLibraryMaterials(query);
+                if (isAdded()) {
+                    Toast.makeText(requireContext(), "Ошибка сети с БД: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+                updateAdapter(new ArrayList<>());
             }
         });
-    }
-
-    private void useFallbackLibraryMaterials(String query) {
-        List<Material> libraryMaterials = new ArrayList<>();
-        libraryMaterials.add(new Material("Нитки", "черные", "шитье"));
-        libraryMaterials.add(new Material("Гвозди", "3см, тонкие", "ремонт"));
-        libraryMaterials.add(new Material("Пряжа", "Зеленая пряжа", "вязание"));
-
-        if (query != null && !query.trim().isEmpty()) {
-            String cleanQuery = query.replace("#", "").toLowerCase().trim();
-            List<Material> filtered = new ArrayList<>();
-            for (Material item : libraryMaterials) {
-                boolean matchTitle = item.getTitle() != null && item.getTitle().toLowerCase().contains(cleanQuery);
-                boolean matchDesc = item.getDescription() != null && item.getDescription().toLowerCase().contains(cleanQuery);
-                boolean matchTag = item.getTag() != null && item.getTag().toLowerCase().contains(cleanQuery);
-                if (matchTitle || matchDesc || matchTag) {
-                    filtered.add(item);
-                }
-            }
-            updateAdapter(filtered);
-        } else {
-            updateAdapter(libraryMaterials);
-        }
     }
 
     private void updateAdapter(List<Material> materials) {
         adapter = new MaterialAdapter(materials, true, false, new MaterialAdapter.OnMaterialClickListener() {
             @Override
             public void onCardClick(Material item) {
+                if (item.getId() != null) {
+                    NetworkService.getInstance().getApi()
+                            .addMaterialToUser(TestUserSession.getUserId(), item.getId())
+                            .enqueue(new Callback<ResponseBody>() {
+                                @Override public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {}
+                                @Override public void onFailure(Call<ResponseBody> call, Throwable t) {}
+                            });
+                }
+
                 Bundle result = new Bundle();
                 result.putSerializable("materialItem", item);
                 getParentFragmentManager().setFragmentResult("addMaterialToStorage", result);

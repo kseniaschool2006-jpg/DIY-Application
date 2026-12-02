@@ -1,5 +1,7 @@
 package com.example.diyproject.service.classes;
 
+import com.example.diyproject.R;
+
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -80,6 +82,10 @@ public class Material implements Serializable {
 
     public void setInStock(boolean inStock) {
         this.inStock = inStock;
+    }
+
+    public int getIconRes() {
+        return R.drawable.ic_material;
     }
 
     public List<Category> getCategories() {
