@@ -5,10 +5,11 @@ import com.example.DIYRestApi.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
@@ -41,7 +42,6 @@ public class UserController {
 
         return ResponseEntity.ok(user);
     }
-
 
 
     @GetMapping("/{userId}/materials")
@@ -211,4 +211,36 @@ public class UserController {
 
         return ResponseEntity.ok("Инструкция удалена у пользователя");
     }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
+        String login = body.get("login");
+        if (login == null || login.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body("Введите почту или телефон");
+        }
+
+        login = login.trim();
+        boolean isEmail = login.contains("@");
+        String value = isEmail
+                ? login.toLowerCase()
+                : login.replaceAll("[^0-9+]", "");
+
+        User user = isEmail
+                ? userRepository.findByEmail(value)
+                : userRepository.findByPhone(value);
+
+        if (user == null) {
+            user = new User();
+            if (isEmail) user.setEmail(value); else user.setPhone(value);
+
+            user = userRepository.save(user);
+            String name = "user" + user.getId();
+            user.setUsername(name);
+            user.setDisplayName(name);
+            user = userRepository.save(user);
+        }
+
+        return ResponseEntity.ok(user);
+    }
+
 }
