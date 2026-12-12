@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @RestController
@@ -65,5 +66,10 @@ public class InstructionController {
 
         Instruction saved = instructionRepository.save(instruction);
         return ResponseEntity.ok(saved);
+    }
+
+    @GetMapping
+    public List<Instruction> getAll() {
+        return instructionRepository.findAll();
     }
 }
