@@ -109,5 +109,7 @@ public interface JSONPlaceHolderApi {
     @POST("/api/users/login")
     Call<User> login(@Body Map<String, String> body);
 
-
+    // Поиск
+    @GET("/api/instructions/search")
+    Call<List<Instruction>> searchInstructions(@Query("query") String query);
 }

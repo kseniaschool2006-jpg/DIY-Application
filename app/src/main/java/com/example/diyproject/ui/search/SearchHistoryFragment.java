@@ -98,9 +98,8 @@ public class SearchHistoryFragment extends Fragment {
 
     private List<SearchHistoryItem> getMockHistory() {
         List<SearchHistoryItem> list = new ArrayList<>();
-        for (int i = 1; i <= 5; i++) {
-            list.add(new SearchHistoryItem(i, "что-то", R.drawable.instruction_1));
-        }
+        list.add(new SearchHistoryItem(1, "Набор", R.drawable.instruction_5));
+        list.add(new SearchHistoryItem(2, "Бумага", R.drawable.instruction_7));
         return list;
     }
 }
