@@ -14,6 +14,13 @@ import com.google.android.material.tabs.TabLayout;
 
 import java.util.ArrayList;
 import java.util.List;
+import android.widget.Toast;
+import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.SessionManager;
+import com.example.diyproject.service.classes.Instruction;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class HomeFragment extends Fragment {
 
@@ -49,20 +56,42 @@ public class HomeFragment extends Fragment {
     }
 
     private void loadInstructions(int tab) {
-        //  здесь будет запрос данных
-        adapter.setItems(tab == TAB_FOR_YOU ? getMockInstructions() : new ArrayList<>());
+        Call<List<Instruction>> call;
+        if (tab == TAB_FOR_YOU) {
+            call = NetworkService.getInstance().getApi().getAllInstructions();
+        } else {
+            long userId = new SessionManager(requireContext()).getUserId();
+            if (userId == -1L) {
+                adapter.setItems(new ArrayList<>());
+                return;
+            }
+            call = NetworkService.getInstance().getApi().getUserInstructions(userId);
+        }
+
+        call.enqueue(new Callback<List<Instruction>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<Instruction>> call,
+                                   @NonNull Response<List<Instruction>> response) {
+                if (!isAdded()) return;
+                if (response.isSuccessful() && response.body() != null) {
+                    List<InstructionHome> list = new ArrayList<>();
+                    for (Instruction i : response.body()) {
+                        list.add(new InstructionHome(i.getId(), i.getTitle(), i.getImageUri()));
+                    }
+                    adapter.setItems(list);
+                } else {
+                    Toast.makeText(requireContext(), "Ошибка загрузки: " + response.code(),
+                            Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<Instruction>> call, @NonNull Throwable t) {
+                if (!isAdded()) return;
+                Toast.makeText(requireContext(), "Нет связи с сервером", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
-    private List<InstructionHome> getMockInstructions() {
-        List<InstructionHome> list = new ArrayList<>();
-       list.add(new InstructionHome(1, "Описание  инструкции", R.drawable.instruction_1));
-        list.add(new InstructionHome(2, "Описание инструкции", R.drawable.instruction_2));
-        list.add(new InstructionHome(3, "Описание инструкции", R.drawable.instruction_3));
-        list.add(new InstructionHome(4, "Описание инструкции", R.drawable.instruction_4));
-        list.add(new InstructionHome(1, "Описание  инструкции", R.drawable.instruction_1));
-        list.add(new InstructionHome(2, "Описание инструкции", R.drawable.instruction_2));
-        list.add(new InstructionHome(3, "Описание инструкции", R.drawable.instruction_3));
-        list.add(new InstructionHome(4, "Описание инструкции", R.drawable.instruction_4));
-        return list;
-    }
+
 }

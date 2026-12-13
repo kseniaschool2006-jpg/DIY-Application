@@ -102,7 +102,12 @@ public interface JSONPlaceHolderApi {
     @DELETE("/api/users/{userId}/instructions/{instructionId}")
     Call<ResponseBody> removeInstructionFromUser(@Path("userId") Long userId, @Path("instructionId") Long instructionId);
 
+    @GET("/api/instructions")
+    Call<List<Instruction>> getAllInstructions();
+
     // Авторизация
     @POST("/api/users/login")
     Call<User> login(@Body Map<String, String> body);
+
+
 }
