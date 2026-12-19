@@ -11,7 +11,9 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.ItemMaterialCardBinding;
+import com.example.diyproject.service.classes.Category;
 import com.example.diyproject.service.classes.Material;
+import com.google.android.material.chip.Chip;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -23,21 +25,32 @@ public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHo
     public interface OnMaterialClickListener {
         void onCardClick(Material item);
         void onSettingsClick(Material item);
+        default void onDeleteClick(Material item) {}
     }
 
     private final List<Material> items;
     private final boolean showSettings;
+    private final boolean showDelete;
     private final boolean showCheckBox;
     private final Set<Integer> selectedPositions = new HashSet<>();
     private final OnMaterialClickListener clickListener;
 
     public MaterialAdapter(List<Material> items, boolean showSettings, boolean showCheckBox, OnMaterialClickListener clickListener) {
-        this(items, showSettings, showCheckBox, null, clickListener);
+        this(items, showSettings, false, showCheckBox, null, clickListener);
     }
 
     public MaterialAdapter(List<Material> items, boolean showSettings, boolean showCheckBox, List<String> preSelectedTitles, OnMaterialClickListener clickListener) {
+        this(items, showSettings, false, showCheckBox, preSelectedTitles, clickListener);
+    }
+
+    public MaterialAdapter(List<Material> items, boolean showSettings, boolean showDelete, boolean showCheckBox, OnMaterialClickListener clickListener) {
+        this(items, showSettings, showDelete, showCheckBox, null, clickListener);
+    }
+
+    public MaterialAdapter(List<Material> items, boolean showSettings, boolean showDelete, boolean showCheckBox, List<String> preSelectedTitles, OnMaterialClickListener clickListener) {
         this.items = items;
         this.showSettings = showSettings;
+        this.showDelete = showDelete;
         this.showCheckBox = showCheckBox;
         this.clickListener = clickListener;
 
@@ -104,6 +117,17 @@ public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHo
             });
         } else {
             holder.binding.btnSettings.setVisibility(View.GONE);
+        }
+
+        if (showDelete) {
+            holder.binding.btnDelete.setVisibility(View.VISIBLE);
+            holder.binding.btnDelete.setOnClickListener(v -> {
+                if (clickListener != null) {
+                    clickListener.onDeleteClick(item);
+                }
+            });
+        } else {
+            holder.binding.btnDelete.setVisibility(View.GONE);
         }
 
         if (showCheckBox) {

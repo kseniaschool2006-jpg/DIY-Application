@@ -60,10 +60,23 @@
                     tools:text="Краткое описание" />
             </LinearLayout>
 
+            <!-- Кнопка удаления (для склада) -->
+            <ImageButton
+                android:id="@+id/btnDelete"
+                style="@style/IconButtonStyle"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:padding="6dp"
+                android:src="@drawable/ic_garbage"
+                android:visibility="gone" />
+
             <!-- Кнопка настроек (для склада) -->
             <ImageButton
                 android:id="@+id/btnSettings"
                 style="@style/IconButtonStyle.Green"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:padding="6dp"
                 android:src="@drawable/ic_settings" />
 
             <!-- Чекбокс (для выбора) -->
@@ -79,12 +92,23 @@
 
         </LinearLayout>
 
+        <!-- Контейнер для категорий карточки -->
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupMaterialCategories"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_s"
+            android:visibility="gone"
+            app:chipSpacingHorizontal="@dimen/space_xs"
+            app:chipSpacingVertical="@dimen/space_xs"
+            app:singleLine="false" />
+
         <!-- Контейнер для нескольких хештегов карточки -->
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/chipGroupMaterialTags"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_s"
+            android:layout_marginTop="@dimen/space_xs"
             android:visibility="gone"
             app:chipSpacingHorizontal="@dimen/space_xs"
             app:chipSpacingVertical="@dimen/space_xs"

@@ -11,6 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.diyproject.databinding.ItemInstructionStepBinding;
+import com.example.diyproject.service.classes.InstructionStep;
 
 import java.util.List;
 
@@ -59,11 +60,11 @@ public class InstructionStepAdapter extends RecyclerView.Adapter<InstructionStep
         }
 
         holder.binding.etStepTitle.setText(step.getTitle());
-        holder.binding.etStepSubtitle.setText(step.getSubtitle());
+        holder.binding.etStepSubtitle.setText(step.getDescription());
         holder.binding.etStepSubtitle.setHint("Шаг " + (position + 1));
 
-        if (step.getImageUri() != null) {
-            holder.binding.ivStepPreview.setImageURI(step.getImageUri());
+        if (step.getImageUriParsed() != null) {
+            holder.binding.ivStepPreview.setImageURI(step.getImageUriParsed());
             holder.binding.cardStepPreview.setVisibility(View.VISIBLE);
             holder.binding.ivStepIcon.setVisibility(View.GONE);
         } else {
@@ -87,7 +88,7 @@ public class InstructionStepAdapter extends RecyclerView.Adapter<InstructionStep
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                 int pos = holder.getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) {
-                    steps.get(pos).setSubtitle(s.toString());
+                    steps.get(pos).setDescription(s.toString());
                 }
             }
             @Override public void afterTextChanged(Editable s) {}
@@ -113,7 +114,7 @@ public class InstructionStepAdapter extends RecyclerView.Adapter<InstructionStep
 
     public void setImageForStep(int position, Uri uri) {
         if (position >= 0 && position < steps.size()) {
-            steps.get(position).setImageUri(uri);
+            steps.get(position).setImageUriParsed(uri);
             notifyItemChanged(position);
         }
     }

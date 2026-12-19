@@ -211,4 +211,16 @@ public class UserController {
 
         return ResponseEntity.ok("Инструкция удалена у пользователя");
     }
+
+
+    @GetMapping("/{userId}/materials/by-category/{categoryId}")
+    public ResponseEntity<?> getUserMaterialsByCategory(
+            @PathVariable Long userId,
+            @PathVariable Long categoryId) {
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
+            return ResponseEntity.badRequest().body("Пользователь не найден");
+        }
+        return ResponseEntity.ok(materialRepository.findByUserIdAndCategoryId(userId, categoryId));
+    }
 }

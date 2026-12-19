@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.example.diyproject.service.classes.InstructionStep;
 import com.example.diyproject.service.classes.Material;
 
 import java.util.ArrayList;

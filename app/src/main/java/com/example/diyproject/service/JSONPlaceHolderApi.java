@@ -30,6 +30,9 @@ public interface JSONPlaceHolderApi {
 
 
 
+
+
+
     //ХЕШТЕГИ
     @GET("/api/hashtags")
     Call<List<Hashtag>> getAllHashtags();
@@ -85,6 +88,13 @@ public interface JSONPlaceHolderApi {
     //Материалы пользователя
     @GET("/api/users/{userId}/materials")
     Call<List<Material>> getUserMaterials(@Path("userId") Long userId);
+
+
+    // Материалы пользователя по категории
+    @GET("/api/users/{userId}/materials/by-category/{categoryId}")
+    Call<List<Material>> getUserMaterialsByCategory(
+            @Path("userId") Long userId,
+            @Path("categoryId") Long categoryId);
 
     @POST("/api/users/{userId}/materials")
     Call<Material> createMaterialForUser(@Path("userId") Long userId, @Body Material material);

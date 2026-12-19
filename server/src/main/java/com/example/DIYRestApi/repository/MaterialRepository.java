@@ -22,4 +22,11 @@ public interface MaterialRepository extends JpaRepository<Material, Long> {
 
 
     List<Material> findByCategories_Id(Long categoryId);
+
+
+    @Query("SELECT m FROM Material m " +
+            "JOIN m.users u " +
+            "JOIN m.categories c " +
+            "WHERE u.id = :userId AND c.id = :categoryId")
+    List<Material> findByUserIdAndCategoryId(@Param("userId") Long userId, @Param("categoryId") Long categoryId);
 }

@@ -154,7 +154,7 @@ public class NewMaterialFragment1 extends Fragment {
             public void onResponse(Call<List<Material>> call, Response<List<Material>> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     List<Material> materials = response.body();
-                    List<Material> preview = materials.size() > 3 ? materials.subList(0, 3) : materials;
+                    List<Material> preview = materials.size() > 5 ? materials.subList(0, 5) : materials;
                     updateAdapter(preview);
                 } else {
                     if (isAdded()) {

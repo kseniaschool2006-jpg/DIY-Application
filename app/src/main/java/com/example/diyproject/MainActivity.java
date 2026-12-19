@@ -1,5 +1,6 @@
 package com.example.diyproject;
 
+import android.graphics.Bitmap;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Bundle;
@@ -19,11 +20,16 @@ import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.diyproject.databinding.ActivityMainBinding;
+import com.example.diyproject.ui.common.SelectPhotoSourceBottomSheet;
+
+import java.io.File;
+import java.io.FileOutputStream;
 
 public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
     private ActivityResultLauncher<PickVisualMediaRequest> pickMedia;
+    private ActivityResultLauncher<Void> takeCameraLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,7 +48,7 @@ public class MainActivity extends AppCompatActivity {
                 .findFragmentById(R.id.nav_host_fragment);
         NavController nav = host.getNavController();
 
-        // Регистрируем лаунчер выбора медиафайла для создания инструкции через меню navAdd
+        // Регистрируем лаунчер выбора медиафайла из Галереи
         pickMedia = registerForActivityResult(
                 new ActivityResultContracts.PickVisualMedia(),
                 uri -> {
@@ -63,11 +69,39 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
 
+        // Регистрируем лаунчер съемки с Камеры
+        takeCameraLauncher = registerForActivityResult(
+                new ActivityResultContracts.TakePicturePreview(),
+                bitmap -> {
+                    if (bitmap != null) {
+                        try {
+                            File file = new File(getCacheDir(), "camera_instruction_" + System.currentTimeMillis() + ".jpg");
+                            FileOutputStream out = new FileOutputStream(file);
+                            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out);
+                            out.flush();
+                            out.close();
+                            Uri imageUri = Uri.fromFile(file);
+
+                            Bundle args = new Bundle();
+                            args.putString("instructionImageUri", imageUri.toString());
+
+                            NavOptions options = new NavOptions.Builder()
+                                    .setLaunchSingleTop(true)
+                                    .build();
+
+                            nav.navigate(R.id.editInstructionFragment, args, options);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    }
+                }
+        );
+
         // ID главных вкладок, соответствующих иконкам нижнего меню
         int[] destIds = {
                 R.id.homeFragment,
                 R.id.searchStartFragment,
-                -1, // navAdd вызывает галерею и ведет на редактирование инструкции
+                -1, // navAdd открывает нижнее меню выбора источника фото
                 R.id.storageFragmentMain,
                 R.id.profileFragment
         };
@@ -101,9 +135,21 @@ public class MainActivity extends AppCompatActivity {
 
             if (items[i] != null && items[i].getId() == R.id.navAdd) {
                 items[i].setOnClickListener(v -> {
-                    pickMedia.launch(new PickVisualMediaRequest.Builder()
-                            .setMediaType(ActivityResultContracts.PickVisualMedia.ImageAndVideo.INSTANCE)
-                            .build());
+                    SelectPhotoSourceBottomSheet bottomSheet = new SelectPhotoSourceBottomSheet();
+                    bottomSheet.setListener(new SelectPhotoSourceBottomSheet.OnPhotoSourceSelectedListener() {
+                        @Override
+                        public void onGallerySelected() {
+                            pickMedia.launch(new PickVisualMediaRequest.Builder()
+                                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageAndVideo.INSTANCE)
+                                    .build());
+                        }
+
+                        @Override
+                        public void onCameraSelected() {
+                            takeCameraLauncher.launch(null);
+                        }
+                    });
+                    bottomSheet.show(getSupportFragmentManager(), "SelectPhotoSourceBottomSheet");
                 });
             } else if (items[i] != null && destId != -1) {
                 items[i].setOnClickListener(v -> {

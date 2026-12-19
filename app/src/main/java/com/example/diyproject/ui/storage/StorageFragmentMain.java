@@ -8,6 +8,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
@@ -17,13 +18,16 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentStorageMainBinding;
 import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.TestUserSession;
 import com.example.diyproject.service.classes.Category;
 import com.example.diyproject.service.classes.Material;
+import com.example.diyproject.ui.common.DeleteConfirmationBottomSheet;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -85,7 +89,7 @@ public class StorageFragmentMain extends Fragment {
 
     private void fetchAllMaterialsFromDatabase() {
         NetworkService.getInstance().getApi()
-                .getAllMaterials()
+                .getUserMaterials(TestUserSession.getUserId())
                 .enqueue(new Callback<List<Material>>() {
                     @Override
                     public void onResponse(Call<List<Material>> call, Response<List<Material>> response) {
@@ -162,7 +166,7 @@ public class StorageFragmentMain extends Fragment {
 
     private void fetchUserMaterialsByCategory(Long categoryId) {
         NetworkService.getInstance().getApi()
-                .getMaterialsByCategory(categoryId)
+                .getUserMaterialsByCategory(TestUserSession.getUserId(), categoryId)
                 .enqueue(new Callback<List<Material>>() {
                     @Override
                     public void onResponse(Call<List<Material>> call, Response<List<Material>> response) {
@@ -185,9 +189,14 @@ public class StorageFragmentMain extends Fragment {
 
         viewModel.getMaterials().observe(getViewLifecycleOwner(), materials -> {
             if (materials != null) {
-                adapter = new MaterialAdapter(materials, true, false, new MaterialAdapter.OnMaterialClickListener() {
+                adapter = new MaterialAdapter(materials, true, true, false, new MaterialAdapter.OnMaterialClickListener() {
                     @Override
                     public void onCardClick(Material item) {}
+
+                    @Override
+                    public void onDeleteClick(Material item) {
+                        showDeleteConfirmationDialog(item);
+                    }
 
                     @Override
                     public void onSettingsClick(Material item) {
@@ -219,6 +228,48 @@ public class StorageFragmentMain extends Fragment {
                 binding.recyclerView.setAdapter(adapter);
             }
         });
+    }
+
+    private void showDeleteConfirmationDialog(Material item) {
+        DeleteConfirmationBottomSheet bottomSheet =
+                DeleteConfirmationBottomSheet.newInstance(item.getTitle());
+        bottomSheet.setListener(() -> {
+            if (item.getId() != null) {
+                NetworkService.getInstance().getApi()
+                        .removeMaterialFromUser(TestUserSession.getUserId(), item.getId())
+                        .enqueue(new Callback<ResponseBody>() {
+                            @Override
+                            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                                if (response.isSuccessful()) {
+                                    Toast.makeText(requireContext(), "Материал удален со Склада", Toast.LENGTH_SHORT).show();
+                                    List<Material> current = viewModel.getMaterials().getValue();
+                                    if (current != null) {
+                                        List<Material> updated = new ArrayList<>(current);
+                                        updated.remove(item);
+                                        viewModel.setMaterials(updated);
+                                    }
+                                } else {
+                                    Toast.makeText(requireContext(), "Ошибка при удалении: " + response.code(), Toast.LENGTH_SHORT).show();
+                                }
+                                fetchAllMaterialsFromDatabase();
+                                loadCategoriesFromDatabase();
+                            }
+
+                            @Override
+                            public void onFailure(Call<ResponseBody> call, Throwable t) {
+                                Toast.makeText(requireContext(), "Ошибка связи с БД: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                            }
+                        });
+            } else {
+                List<Material> current = viewModel.getMaterials().getValue();
+                if (current != null) {
+                    List<Material> updated = new ArrayList<>(current);
+                    updated.remove(item);
+                    viewModel.setMaterials(updated);
+                }
+            }
+        });
+        bottomSheet.show(getParentFragmentManager(), "DeleteConfirmationBottomSheet");
     }
 
     @Override

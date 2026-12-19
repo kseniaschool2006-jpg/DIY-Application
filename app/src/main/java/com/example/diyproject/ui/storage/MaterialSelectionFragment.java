@@ -67,10 +67,8 @@ public class MaterialSelectionFragment extends Fragment {
 
         binding.recyclerViewMaterials.setLayoutManager(new LinearLayoutManager(requireContext()));
 
-        // Загрузка материалов из сервиса/БД
         fetchAllMaterials("");
 
-        // Обработка ввода в поисковую строку
         binding.etSearchMaterials.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}

@@ -55,6 +55,7 @@ public class EditMaterialFragment extends Fragment {
     private boolean isUpdatingDescription = false;
     private ActivityResultLauncher<PickVisualMediaRequest> pickMedia;
     private Uri selectedImageUri = null;
+    private long currentMaterialId = -1L;
 
     private EditMaterialViewModel viewModel;
     private FragmentEditMaterialBinding binding;
@@ -294,7 +295,7 @@ public class EditMaterialFragment extends Fragment {
             });
         }
 
-        final long targetMaterialId = editMaterialId;
+        currentMaterialId = editMaterialId;
         final int position = targetPosition;
 
         binding.btnSave.setOnClickListener(v -> {
@@ -320,12 +321,12 @@ public class EditMaterialFragment extends Fragment {
                     @Override
                     public void onResponse(Call<List<Category>> call, Response<List<Category>> response) {
                         List<Category> dbCategories = (response.isSuccessful() && response.body() != null) ? response.body() : new ArrayList<>();
-                        sendMaterialToServer(updatedTitle, updatedDesc, finalUpdatedTag, imageUriString, targetMaterialId, position, dbCategories);
+                        sendMaterialToServer(updatedTitle, updatedDesc, finalUpdatedTag, imageUriString, position, dbCategories);
                     }
 
                     @Override
                     public void onFailure(Call<List<Category>> call, Throwable t) {
-                        sendMaterialToServer(updatedTitle, updatedDesc, finalUpdatedTag, imageUriString, targetMaterialId, position, new ArrayList<>());
+                        sendMaterialToServer(updatedTitle, updatedDesc, finalUpdatedTag, imageUriString, position, new ArrayList<>());
                     }
                 });
             } else {
@@ -334,7 +335,7 @@ public class EditMaterialFragment extends Fragment {
         });
     }
 
-    private void sendMaterialToServer(String updatedTitle, String updatedDesc, String updatedTag, String imageUriString, long targetMaterialId, int position, List<Category> dbCategories) {
+    private void sendMaterialToServer(String updatedTitle, String updatedDesc, String updatedTag, String imageUriString, int position, List<Category> dbCategories) {
         Material materialForApi = new Material(updatedTitle, updatedDesc, updatedTag, imageUriString);
 
         List<String> selectedCatNames = viewModel.getSelectedCategories().getValue();
@@ -366,6 +367,9 @@ public class EditMaterialFragment extends Fragment {
                 if (response.isSuccessful() && response.body() != null) {
                     Toast.makeText(requireContext(), "Материал успешно сохранен в БД!", Toast.LENGTH_SHORT).show();
                     Material savedItem = response.body();
+                    if (savedItem.getId() != null) {
+                        currentMaterialId = savedItem.getId();
+                    }
 
                     Bundle result = new Bundle();
                     result.putInt("position", position);
@@ -373,7 +377,7 @@ public class EditMaterialFragment extends Fragment {
                     getParentFragmentManager().setFragmentResult("editMaterialSaveRequest", result);
 
                     NavController navController = NavHostFragment.findNavController(EditMaterialFragment.this);
-                    if (!navController.popBackStack(R.id.storageFragmentMain, false)) {
+                    if (!navController.popBackStack()) {
                         NavDirections action = EditMaterialFragmentDirections.actionEditMaterialFragmentToStorageFragmentMain();
                         navController.navigate(action);
                     }
@@ -385,13 +389,24 @@ public class EditMaterialFragment extends Fragment {
             @Override
             public void onFailure(Call<Material> call, Throwable t) {
                 Toast.makeText(requireContext(), "Ошибка подключения к БД при сохранении: " + t.getMessage(), Toast.LENGTH_LONG).show();
+
+                Bundle result = new Bundle();
+                result.putInt("position", position);
+                result.putSerializable("materialItem", materialForApi);
+                getParentFragmentManager().setFragmentResult("editMaterialSaveRequest", result);
+
+                NavController navController = NavHostFragment.findNavController(EditMaterialFragment.this);
+                if (!navController.popBackStack()) {
+                    NavDirections action = EditMaterialFragmentDirections.actionEditMaterialFragmentToStorageFragmentMain();
+                    navController.navigate(action);
+                }
             }
         };
 
-        if (targetMaterialId != -1L) {
-            materialForApi.setId(targetMaterialId);
+        if (currentMaterialId != -1L) {
+            materialForApi.setId(currentMaterialId);
             NetworkService.getInstance().getApi()
-                    .updateMaterial(targetMaterialId, materialForApi)
+                    .updateMaterial(currentMaterialId, materialForApi)
                     .enqueue(saveCallback);
         } else {
             NetworkService.getInstance().getApi()

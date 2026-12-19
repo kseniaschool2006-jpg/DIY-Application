@@ -33,7 +33,11 @@ import com.example.diyproject.R;
 import com.example.diyproject.databinding.DialogAddHashtagBinding;
 import com.example.diyproject.databinding.FragmentEditInstructionBinding;
 import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.TestUserSession;
+import com.example.diyproject.service.classes.Category;
 import com.example.diyproject.service.classes.Hashtag;
+import com.example.diyproject.service.classes.Instruction;
+import com.example.diyproject.service.classes.InstructionStep;
 import com.example.diyproject.service.classes.Material;
 import com.example.diyproject.ui.common.SaveDraftBottomSheet;
 import com.example.diyproject.ui.storage.MaterialAdapter;
@@ -148,7 +152,6 @@ public class EditInstructionFragment extends Fragment {
             bottomSheet.show(getParentFragmentManager(), "SaveDraftBottomSheet");
         });
 
-        // "Выбор категории" вверху
         binding.cardTheme.tvTitle.setText("Выбор категории");
         View.OnClickListener openCategory = v -> openCategorySelection();
         binding.cardTheme.getRoot().setOnClickListener(openCategory);
@@ -164,7 +167,11 @@ public class EditInstructionFragment extends Fragment {
                     chip.setText(theme);
                     binding.cardTheme.chipGroup.addView(chip);
                 }
+            } else {
+                binding.cardTheme.chipGroup.removeAllViews();
+                binding.cardTheme.chipGroup.setVisibility(View.GONE);
             }
+            updateShareButtonState();
         });
 
         getParentFragmentManager().setFragmentResultListener("themeRequest", getViewLifecycleOwner(), (requestKey, result) -> {
@@ -199,7 +206,6 @@ public class EditInstructionFragment extends Fragment {
             popupMenu.show();
         });
 
-        // Редактор названия (100 символов)
         viewModel.getTitle().observe(getViewLifecycleOwner(), text -> {
             if (text != null && !binding.cardTitle.etTitle.getText().toString().equals(text)) {
                 binding.cardTitle.etTitle.setText(text);
@@ -214,13 +220,13 @@ public class EditInstructionFragment extends Fragment {
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 binding.cardTitle.tvTitleCounter.setText(s.length() + "/100");
                 viewModel.setTitle(s.toString());
+                updateShareButtonState();
             }
 
             @Override
             public void afterTextChanged(Editable s) {}
         });
 
-        // Описание (400 символов) и хештеги
         viewModel.getDescription().observe(getViewLifecycleOwner(), text -> {
             if (text != null && !binding.cardDescription.etDescription.getText().toString().equals(text)) {
                 isUpdatingDescription = true;
@@ -288,7 +294,6 @@ public class EditInstructionFragment extends Fragment {
             public void afterTextChanged(Editable s) {}
         });
 
-        // "Выбор материала" внизу
         binding.cardSelectMaterial.tvTitle.setText("Выбор материала");
         View.OnClickListener openMaterialSelection = v -> {
             EditInstructionFragmentDirections.ActionEditInstructionFragmentToMaterialSelectionFragment action =
@@ -323,7 +328,6 @@ public class EditInstructionFragment extends Fragment {
             }
         });
 
-        // Результат из экрана выбора материалов
         getParentFragmentManager().setFragmentResultListener("materialRequest", getViewLifecycleOwner(), (requestKey, result) -> {
             ArrayList<String> selectedTitles = result.getStringArrayList("selectedMaterials");
             @SuppressWarnings("unchecked")
@@ -341,7 +345,9 @@ public class EditInstructionFragment extends Fragment {
                     } else if (selectedList != null) {
                         Material fromSelection = findMaterialByTitle(selectedList, title);
                         if (fromSelection != null) {
-                            newItems.add(fromSelection);
+                            Material copy = new Material(fromSelection.getTitle(), fromSelection.getDescription(), fromSelection.getTag(), fromSelection.getImageUri());
+                            copy.setCategories(fromSelection.getCategories());
+                            newItems.add(copy);
                         } else {
                             newItems.add(new Material(title, ""));
                         }
@@ -354,24 +360,17 @@ public class EditInstructionFragment extends Fragment {
             }
         });
 
-        // Результат после редактирования конкретного материала в EditMaterialFragment
         getParentFragmentManager().setFragmentResultListener("editMaterialSaveRequest", getViewLifecycleOwner(), (requestKey, result) -> {
             int position = result.getInt("position", -1);
-            String title = result.getString("title");
-            String description = result.getString("description");
-            String tag = result.getString("tag");
-            String imageUriString = result.getString("imageUriString");
+            Material savedItem = (Material) result.getSerializable("materialItem");
 
             if (position >= 0 && position < selectedMaterialItems.size()) {
                 Material oldItem = selectedMaterialItems.get(position);
                 String oldTitle = oldItem.getTitle();
 
-                String newTitle = (title != null && !title.isEmpty()) ? title : oldTitle;
-                String newDesc = (description != null) ? description : oldItem.getDescription();
-                String newTag = tag;
-                String newImageUri = (imageUriString != null) ? imageUriString : oldItem.getImageUri();
+                Material updatedItem = savedItem != null ? savedItem : oldItem;
+                String newTitle = updatedItem.getTitle() != null ? updatedItem.getTitle() : oldTitle;
 
-                Material updatedItem = new Material(newTitle, newDesc, newTag, newImageUri);
                 selectedMaterialItems.set(position, updatedItem);
 
                 if (!newTitle.equals(oldTitle)) {
@@ -386,7 +385,6 @@ public class EditInstructionFragment extends Fragment {
             }
         });
 
-        // Настройка RecyclerView для шагов
         binding.rvInstructionSteps.setLayoutManager(new LinearLayoutManager(requireContext()));
 
         viewModel.getInstructionSteps().observe(getViewLifecycleOwner(), stepList -> {
@@ -411,6 +409,111 @@ public class EditInstructionFragment extends Fragment {
             viewModel.setInstructionSteps(steps);
             binding.rvInstructionSteps.smoothScrollToPosition(steps.size() - 1);
         });
+
+        updateShareButtonState();
+        binding.btnShare.setOnClickListener(v -> {
+            String title = binding.cardTitle.etTitle.getText().toString().trim();
+            if (title.isEmpty()) {
+                Toast.makeText(requireContext(), "Введите название инструкции", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            String description = binding.cardDescription.etDescription.getText().toString().trim();
+            String time = binding.cardTime.tvSelectedTime.getText().toString().trim();
+            boolean commentsDisabled = binding.switchComments.isChecked();
+
+            Uri imageUri = viewModel.getImageUri().getValue();
+            String mainImageUriString = imageUri != null ? imageUri.toString() : null;
+
+            List<Hashtag> hashtagList = new ArrayList<>();
+            for (String tag : hashtagSet) {
+                if (tag != null && !tag.trim().isEmpty()) {
+                    Hashtag h = new Hashtag();
+                    h.setName(tag.trim());
+                    hashtagList.add(h);
+                }
+            }
+
+            List<Material> materials = viewModel.getSelectedMaterialItems().getValue();
+
+            List<InstructionStep> backendSteps = new ArrayList<>();
+            if (steps != null) {
+                for (int i = 0; i < steps.size(); i++) {
+                    InstructionStep step = steps.get(i);
+                    if (step != null) {
+                        step.setStepNumber(i + 1);
+                        backendSteps.add(step);
+                    }
+                }
+            }
+
+            NetworkService.getInstance().getApi().getAllCategories().enqueue(new Callback<List<Category>>() {
+                @Override
+                public void onResponse(Call<List<Category>> call, Response<List<Category>> response) {
+                    List<Category> dbCategories = (response.isSuccessful() && response.body() != null) ? response.body() : new ArrayList<>();
+                    saveInstructionToServer(title, description, mainImageUriString, time, commentsDisabled, dbCategories, hashtagList, materials, backendSteps);
+                }
+
+                @Override
+                public void onFailure(Call<List<Category>> call, Throwable t) {
+                    saveInstructionToServer(title, description, mainImageUriString, time, commentsDisabled, new ArrayList<>(), hashtagList, materials, backendSteps);
+                }
+            });
+        });
+    }
+
+    private void saveInstructionToServer(String title, String description, String imageUri, String time, boolean commentsDisabled, List<Category> dbCategories, List<Hashtag> hashtagList, List<Material> materials, List<InstructionStep> backendSteps) {
+        Instruction instruction = new Instruction();
+        instruction.setTitle(title);
+        instruction.setDescription(description);
+        instruction.setImageUri(imageUri);
+        instruction.setTimeToComplete(time);
+        instruction.setCommentsDisabled(commentsDisabled);
+        instruction.setHashtags(hashtagList);
+        instruction.setMaterials(materials);
+        instruction.setSteps(backendSteps);
+
+        List<String> selectedCatNames = viewModel.getSelectedCategories().getValue();
+        if (selectedCatNames != null && !selectedCatNames.isEmpty()) {
+            List<Category> catList = new ArrayList<>();
+            for (String name : selectedCatNames) {
+                if (name == null || name.trim().isEmpty()) continue;
+                Category matched = null;
+                for (Category dbCat : dbCategories) {
+                    if (dbCat != null && dbCat.getName() != null && dbCat.getName().trim().equalsIgnoreCase(name.trim())) {
+                        matched = dbCat;
+                        break;
+                    }
+                }
+                if (matched != null) {
+                    catList.add(matched);
+                } else {
+                    Category c = new Category();
+                    c.setName(name.trim());
+                    catList.add(c);
+                }
+            }
+            instruction.setCategories(catList);
+        }
+
+        NetworkService.getInstance().getApi()
+                .createInstructionForUser(TestUserSession.getUserId(), instruction)
+                .enqueue(new Callback<Instruction>() {
+                    @Override
+                    public void onResponse(Call<Instruction> call, Response<Instruction> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            Toast.makeText(requireContext(), "Инструкция успешно сохранена в БД!", Toast.LENGTH_SHORT).show();
+                            NavHostFragment.findNavController(EditInstructionFragment.this).popBackStack();
+                        } else {
+                            Toast.makeText(requireContext(), "Ошибка БД (" + response.code() + "): " + response.message(), Toast.LENGTH_LONG).show();
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<Instruction> call, Throwable t) {
+                        Toast.makeText(requireContext(), "Ошибка подключения к БД при сохранении: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 
     private void setupStepsAdapter() {
@@ -433,11 +536,24 @@ public class EditInstructionFragment extends Fragment {
                 int index = selectedMaterialItems.indexOf(item);
                 EditInstructionFragmentDirections.ActionEditInstructionFragmentToEditMaterialFragment action =
                         EditInstructionFragmentDirections.actionEditInstructionFragmentToEditMaterialFragment();
+                action.setMaterialId(item.getId() != null ? item.getId() : -1L);
                 action.setMaterialTitle(item.getTitle());
                 action.setMaterialDescription(item.getDescription());
                 action.setMaterialTag(item.getTag());
                 action.setMaterialImageUriString(item.getImageUri());
                 action.setMaterialPosition(index);
+
+                if (item.getCategories() != null && !item.getCategories().isEmpty()) {
+                    List<String> names = new ArrayList<>();
+                    for (Category c : item.getCategories()) {
+                        if (c != null && c.getName() != null) {
+                            names.add(c.getName());
+                        }
+                    }
+                    if (!names.isEmpty()) {
+                        action.setMaterialCategories(names.toArray(new String[0]));
+                    }
+                }
 
                 NavHostFragment.findNavController(EditInstructionFragment.this).navigate(action);
             }
@@ -501,7 +617,6 @@ public class EditInstructionFragment extends Fragment {
         }
         dialog.show();
 
-        // Загрузка динамических хэштегов из БД
         NetworkService.getInstance().getApi().getAllHashtags().enqueue(new Callback<List<Hashtag>>() {
             @Override
             public void onResponse(Call<List<Hashtag>> call, Response<List<Hashtag>> response) {
@@ -582,6 +697,20 @@ public class EditInstructionFragment extends Fragment {
         } else {
             imageView.setImageURI(uri);
         }
+    }
+
+    private void updateShareButtonState() {
+        if (binding == null) return;
+        String titleText = binding.cardTitle.etTitle.getText().toString().trim();
+        List<String> categories = viewModel != null ? viewModel.getSelectedCategories().getValue() : null;
+
+        boolean hasTitle = !titleText.isEmpty();
+        boolean hasCategory = categories != null && !categories.isEmpty();
+
+        boolean isReady = hasTitle && hasCategory;
+
+        binding.btnShare.setEnabled(isReady);
+        binding.btnShare.setAlpha(isReady ? 1.0f : 0.5f);
     }
 
     @Override
