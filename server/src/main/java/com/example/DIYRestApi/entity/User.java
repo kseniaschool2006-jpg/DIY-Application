@@ -19,6 +19,8 @@ public class User {
     private String password;
     private String description;
     private String photoUri; // фото пользователя
+    private int followersCount;
+    private int followingCount;
 
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -37,6 +39,9 @@ public class User {
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "instruction_id"))
     private Set<Instruction> instructions = new HashSet<>();
+
+    @Transient
+    private boolean subscribed;
 
     public Long getId() {
         return id;
@@ -109,4 +114,29 @@ public class User {
     public void setInstructions(Set<Instruction> instructions) {
         this.instructions = instructions;
     }
+
+    public int getFollowersCount() {
+        return followersCount;
+    }
+
+    public void setFollowersCount(int followersCount) {
+        this.followersCount = followersCount;
+    }
+
+    public int getFollowingCount() {
+        return followingCount;
+    }
+
+    public void setFollowingCount(int followingCount) {
+        this.followingCount = followingCount;
+    }
+
+    public boolean isSubscribed() {
+        return subscribed;
+    }
+
+    public void setSubscribed(boolean subscribed) {
+        this.subscribed = subscribed;
+    }
 }
+

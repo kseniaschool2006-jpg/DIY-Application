@@ -30,13 +30,20 @@ public class UserController {
     @Autowired
     private HashtagRepository hashtagRepository;
 
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
+
 
 
     @GetMapping("/by-username/{username}")
-    public ResponseEntity<?> getUserByUsername(@PathVariable String username) {
+    public ResponseEntity<?> getUserByUsername(@PathVariable String username,   @RequestParam(required = false) Long viewerId) {
         User user = userRepository.findByUsername(username);
         if (user == null) {
             return ResponseEntity.notFound().build();
+        }
+
+        if (viewerId != null) {
+            user.setSubscribed(subscriptionRepository.isSubscribed(viewerId, user.getId()));
         }
 
         return ResponseEntity.ok(user);
@@ -196,20 +203,6 @@ public class UserController {
         userRepository.save(user);
 
         return ResponseEntity.ok("Инструкция добавлена пользователю");
-    }
-
-    @DeleteMapping("/{userId}/instructions/{instructionId}")
-    public ResponseEntity<?> removeInstructionFromUser(@PathVariable Long userId, @PathVariable Long instructionId) {
-        User user = userRepository.findById(userId).orElse(null);
-        Instruction instruction = instructionRepository.findById(instructionId).orElse(null);
-
-        if (user == null) return ResponseEntity.badRequest().body("Пользователь не найден");
-        if (instruction == null) return ResponseEntity.badRequest().body("Инструкция не найдена");
-
-        user.getInstructions().remove(instruction);
-        userRepository.save(user);
-
-        return ResponseEntity.ok("Инструкция удалена у пользователя");
     }
 
 

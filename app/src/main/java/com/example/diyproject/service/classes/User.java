@@ -12,6 +12,9 @@ public class User implements Serializable {
     private List<Album> albums;
     private List<Material> materials;
     private List<Instruction> instructions;
+    private int followersCount;
+    private int followingCount;
+    private boolean subscribed;
 
     public User() {}
 
@@ -38,4 +41,13 @@ public class User implements Serializable {
 
     public List<Instruction> getInstructions() { return instructions; }
     public void setInstructions(List<Instruction> instructions) { this.instructions = instructions; }
+
+    public int getFollowersCount() { return followersCount; }
+    public void setFollowersCount(int followersCount) { this.followersCount = followersCount; }
+
+    public int getFollowingCount() { return followingCount; }
+    public void setFollowingCount(int followingCount) { this.followingCount = followingCount; }
+
+    public boolean isSubscribed() { return subscribed; }
+    public void setSubscribed(boolean subscribed) { this.subscribed = subscribed; }
 }
