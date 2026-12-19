@@ -39,11 +39,9 @@ public class SavedPostAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
 
         if (viewType == TYPE_ADD) {
-            // Биндинг для кнопки "Добавить альбом"
             ItemAddAlbumBinding binding = ItemAddAlbumBinding.inflate(inflater, parent, false);
             return new AddViewHolder(binding);
         } else {
-            // Биндинг для карточки альбома с коллажем
             ItemAlbumBinding binding = ItemAlbumBinding.inflate(inflater, parent, false);
             return new AlbumViewHolder(binding);
         }
@@ -59,12 +57,16 @@ public class SavedPostAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
             vh.binding.tvAlbumTitle.setText(item.title);
             vh.binding.tvAlbumCount.setText(item.count + " инструкций");
 
-            // Заполняем три картинки для коллажа альбома
-            vh.binding.ivCover1.setImageResource(item.cover1);
-            vh.binding.ivCover2.setImageResource(item.cover2);
-            vh.binding.ivCover3.setImageResource(item.cover3);
+            if (item.cover1 == 0) {
+                vh.binding.ivCover1.setImageDrawable(null);
+                vh.binding.ivCover2.setImageDrawable(null);
+                vh.binding.ivCover3.setImageDrawable(null);
+            } else {
+                vh.binding.ivCover1.setImageResource(item.cover1);
+                vh.binding.ivCover2.setImageResource(item.cover2);
+                vh.binding.ivCover3.setImageResource(item.cover3);
+            }
 
-            // Клик по самому альбому
             vh.itemView.setOnClickListener(v -> {
                 if (listener != null) listener.onAlbumClick(item);
             });
@@ -72,8 +74,7 @@ public class SavedPostAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
         } else if (holder instanceof AddViewHolder) {
             AddViewHolder vh = (AddViewHolder) holder;
 
-            // Клик по карточке добавления альбома
-            vh.itemView.setOnClickListener(v -> {
+            vh.binding.cardRoot.setOnClickListener(v -> {
                 if (listener != null) listener.onAddClick();
             });
         }

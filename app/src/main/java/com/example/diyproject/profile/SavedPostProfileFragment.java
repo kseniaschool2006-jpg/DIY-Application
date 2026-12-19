@@ -1,5 +1,6 @@
 package com.example.diyproject.profile;
 
+import android.app.AlertDialog;
 import android.os.Bundle;
 
 import androidx.fragment.app.Fragment;
@@ -12,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import com.example.diyproject.R;
+import com.example.diyproject.databinding.DialogAddAlbumBinding;
 import com.example.diyproject.databinding.FragmentSavedPostProfileBinding;
 import com.example.diyproject.model.AlbumItemProfile;
 
@@ -22,6 +24,9 @@ import java.util.List;
 public class SavedPostProfileFragment extends Fragment {
 
  private FragmentSavedPostProfileBinding binding;
+
+ private List<AlbumItemProfile> mockAlbums = new ArrayList<>();
+ private SavedPostAdapter adapter;
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
@@ -37,8 +42,7 @@ public class SavedPostProfileFragment extends Fragment {
 
         binding.recyclerView.addItemDecoration(new GridSpacingItemDecoration(2, spacingInPx, false));
 
-        List<AlbumItemProfile> mockAlbums = new ArrayList<>();
-
+        mockAlbums.clear();
         mockAlbums.add(new AlbumItemProfile(
                 1,
                 "Брелоки",
@@ -59,7 +63,7 @@ public class SavedPostProfileFragment extends Fragment {
 
         mockAlbums.add(new AlbumItemProfile(true));
 
-        SavedPostAdapter adapter = new SavedPostAdapter(mockAlbums, new SavedPostAdapter.OnAlbumClickListener() {
+         adapter = new SavedPostAdapter(mockAlbums, new SavedPostAdapter.OnAlbumClickListener() {
             @Override
             public void onAlbumClick(AlbumItemProfile album) {
                 Bundle args = new Bundle();
@@ -73,13 +77,57 @@ public class SavedPostProfileFragment extends Fragment {
 
             @Override
             public void onAddClick() {
-                // TODO: Здесь будет логика открытия диалога или экрана создания нового альбома
+                showAddAlbumDialog();
             }
         });
 
         binding.recyclerView.setAdapter(adapter);
 
         return view;
+    }
+    private void showAddAlbumDialog() {
+        DialogAddAlbumBinding dialogBinding = DialogAddAlbumBinding.inflate(getLayoutInflater());
+
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setView(dialogBinding.getRoot())
+                .create();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        dialogBinding.btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+        dialogBinding.btnCreate.setOnClickListener(v -> {
+            String name = dialogBinding.etAlbumName.getText().toString().trim();
+            if (name.isEmpty()) {
+                dialogBinding.tilAlbumName.setError("Введите название");
+                return;
+            }
+
+
+            AlbumItemProfile newAlbum = new AlbumItemProfile(
+                    generateTempId(),
+                    name,
+                    0,
+                    0,   // cover1
+                    0,   // cover2
+                    0    // cover3
+            );
+
+            int insertIndex = mockAlbums.size() - 1;
+            mockAlbums.add(insertIndex, newAlbum);
+            adapter.notifyItemInserted(insertIndex);
+
+            dialog.dismiss();
+        });
+
+        dialog.show();
+    }
+
+   // ПОСЛЕ СОЗДАНИЯ БД УБРАТЬ
+    private int generateTempId() {
+        return (int) (System.currentTimeMillis() % Integer.MAX_VALUE);
     }
 
     @Override
