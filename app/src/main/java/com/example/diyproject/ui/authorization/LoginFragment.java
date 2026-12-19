@@ -20,14 +20,12 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.util.regex.Pattern;
 
 public class LoginFragment extends Fragment {
-
+    private boolean isFormatting = false;
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
 
-    // TODO: вставь свою регулярку для телефона.
-    // Пока заглушка: необязательный +, затем от 10 до 15 цифр.
     private static final Pattern PHONE_PATTERN =
-            Pattern.compile("^\\+?[0-9]{10,15}$");
+            Pattern.compile("^(\\+375)(29|33|44|25)[0-9]{7}$");
 
     private TextInputLayout tilLogin;
     private TextInputEditText etLogin;
@@ -39,6 +37,7 @@ public class LoginFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_login, container, false);
     }
+
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
@@ -54,26 +53,55 @@ public class LoginFragment extends Fragment {
         view.findViewById(R.id.btn_tiktok).setOnClickListener(v -> showStub());
         view.findViewById(R.id.btn_pinterest).setOnClickListener(v -> showStub());
 
+
         etLogin.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
             @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
                 tilLogin.setError(null);
             }
-            @Override public void afterTextChanged(Editable s) {}
+            @Override public void afterTextChanged(Editable s) {
+                if (isFormatting) return;
+
+                String text = s.toString();
+                if (text.isEmpty() || text.charAt(0) != '+') return;
+
+                String formatted = formatPhone(text);
+                if (!formatted.equals(text)) {
+                    isFormatting = true;
+                    s.replace(0, s.length(), formatted);
+                    isFormatting = false;
+                }
+            }
         });
     }
 
     private void onLoginClick() {
         String value = etLogin.getText() == null ? "" : etLogin.getText().toString().trim();
 
-        boolean isEmail = EMAIL_PATTERN.matcher(value).matches();
-        boolean isPhone = PHONE_PATTERN.matcher(normalizePhone(value)).matches();
-
-        if (!isEmail && !isPhone) {
+        if (value.isEmpty()) {
             tilLogin.setError("Введите почту или номер телефона");
             return;
         }
 
+        boolean isEmail = EMAIL_PATTERN.matcher(value).matches();
+        boolean isPhone = PHONE_PATTERN.matcher(normalizePhone(value)).matches();
+
+        if (!isEmail && !isPhone) {
+            boolean looksLikeEmail = value.contains("@");
+            boolean looksLikePhone = !looksLikeEmail && (
+                    value.startsWith("+")
+                            || value.startsWith("375")
+                            || Character.isDigit(value.charAt(0)));
+
+            if (looksLikeEmail) {
+                tilLogin.setError("Введите корректный формат почты. Пример: example@gmail.com");
+            } else if (looksLikePhone) {
+                tilLogin.setError("Введите корректный формат номера телефона. Пример: +375 33 000-00-00");
+            } else {
+                tilLogin.setError("Введите почту или номер телефона");
+            }
+            return;
+        }
         Bundle args = new Bundle();
         args.putString(CodeFragment.ARG_LOGIN, value);
         args.putBoolean(CodeFragment.ARG_IS_EMAIL, isEmail);
@@ -88,5 +116,23 @@ public class LoginFragment extends Fragment {
 
     private void showStub() {
         Toast.makeText(requireContext(), "Скоро будет доступно", Toast.LENGTH_SHORT).show();
+    }
+
+    private String formatPhone(String text) {
+        String digits = text.replaceAll("\\D", "");
+        if (digits.length() > 15) digits = digits.substring(0, 15);
+
+        int[] groups = {3, 2, 3, 2, 2};
+        String[] seps = {" ", " ", "-", "-", ""};
+
+        StringBuilder sb = new StringBuilder("+");
+        int pos = 0;
+        for (int i = 0; i < groups.length && pos < digits.length(); i++) {
+            int end = Math.min(pos + groups[i], digits.length());
+            sb.append(digits, pos, end);
+            pos = end;
+            if (pos < digits.length()) sb.append(seps[i]);
+        }
+        return sb.toString();
     }
 }
