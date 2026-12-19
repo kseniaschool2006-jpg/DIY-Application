@@ -5,6 +5,8 @@ import android.view.ViewGroup;
 
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
+import com.example.diyproject.R;
 import com.example.diyproject.databinding.ItemCreatedPostBinding;
 import com.example.diyproject.model.PostItemProfile;
 
@@ -37,7 +39,17 @@ public class CreatedPostAdapter extends RecyclerView.Adapter<CreatedPostAdapter.
     public void onBindViewHolder( ViewHolder holder, int position) {
         PostItemProfile item = items.get(position);
 
-        holder.binding.ivPostImage.setImageResource(item.imageResId);
+        if (item.getImageUri() != null && !item.getImageUri().trim().isEmpty()) {
+            Glide.with(holder.binding.ivPostImage.getContext())
+                    .load(item.getImageUri())
+                    .placeholder(R.drawable.post_image)
+                    .error(R.drawable.post_image)
+                    .into(holder.binding.ivPostImage);
+        } else if (item.getImageResId() != 0) {
+            holder.binding.ivPostImage.setImageResource(item.getImageResId());
+        } else {
+            holder.binding.ivPostImage.setImageResource(R.drawable.post_image);
+        }
 
         holder.binding.btnEditPost.setOnClickListener(v -> {
             if (listener != null) {
@@ -51,9 +63,7 @@ public class CreatedPostAdapter extends RecyclerView.Adapter<CreatedPostAdapter.
         return items.size();
     }
 
-
     static class ViewHolder extends RecyclerView.ViewHolder {
-
         private final ItemCreatedPostBinding binding;
 
         ViewHolder( ItemCreatedPostBinding binding) {

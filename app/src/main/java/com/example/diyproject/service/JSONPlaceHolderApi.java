@@ -82,6 +82,12 @@ public interface JSONPlaceHolderApi {
 
 
     //ПОЛЬЗОВАТЕЛЬ
+    @GET("/api/users/{id}")
+    Call<User> getUserById(@Path("id") Long id);
+
+    @PUT("/api/users/{id}")
+    Call<User> updateUser(@Path("id") Long id, @Body User user);
+
     @GET("/api/users/by-username/{username}")
     Call<User> getUserByUsername(@Path("username") String username);
 

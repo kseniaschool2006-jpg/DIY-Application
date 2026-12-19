@@ -136,7 +136,6 @@ public class User {
         this.phone = phone;
     }
 
-}
 
     public int getFollowersCount() {
         return followersCount;
@@ -161,5 +160,8 @@ public class User {
     public void setSubscribed(boolean subscribed) {
         this.subscribed = subscribed;
     }
+
+
 }
+
 
