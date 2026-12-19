@@ -253,6 +253,21 @@ public class UserController {
         return ResponseEntity.ok(materialRepository.findByUserIdAndCategoryId(userId, categoryId));
     }
 
+    @GetMapping("/{userId}/categories/with-materials")
+    public ResponseEntity<?> getUserCategoriesWithMaterials(@PathVariable Long userId) {
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
+            return ResponseEntity.badRequest().body("Пользователь не найден");
+        }
+        Set<Category> categories = new HashSet<>();
+        for (Material m : user.getMaterials()) {
+            if (m != null && m.getCategories() != null) {
+                categories.addAll(m.getCategories());
+            }
+        }
+        return ResponseEntity.ok(new ArrayList<>(categories));
+    }
+
 
     // Anastasiya
 

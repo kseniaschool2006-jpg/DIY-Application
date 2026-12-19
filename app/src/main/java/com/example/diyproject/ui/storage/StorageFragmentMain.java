@@ -112,21 +112,23 @@ public class StorageFragmentMain extends Fragment {
     }
 
     private void loadCategoriesFromDatabase() {
-        NetworkService.getInstance().getApi().getCategoriesWithMaterials().enqueue(new Callback<List<Category>>() {
-            @Override
-            public void onResponse(Call<List<Category>> call, Response<List<Category>> response) {
-                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
-                    setupTabs(response.body());
-                } else {
-                    setupTabs(new ArrayList<>());
-                }
-            }
+        NetworkService.getInstance().getApi()
+                .getUserCategoriesWithMaterials(new SessionManager(requireContext()).getUserId())
+                .enqueue(new Callback<List<Category>>() {
+                    @Override
+                    public void onResponse(Call<List<Category>> call, Response<List<Category>> response) {
+                        if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                            setupTabs(response.body());
+                        } else {
+                            setupTabs(new ArrayList<>());
+                        }
+                    }
 
-            @Override
-            public void onFailure(Call<List<Category>> call, Throwable t) {
-                setupTabs(new ArrayList<>());
-            }
-        });
+                    @Override
+                    public void onFailure(Call<List<Category>> call, Throwable t) {
+                        setupTabs(new ArrayList<>());
+                    }
+                });
     }
 
     private void setupTabs(List<Category> categories) {

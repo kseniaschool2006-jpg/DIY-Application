@@ -96,6 +96,10 @@ public interface JSONPlaceHolderApi {
             @Path("userId") Long userId,
             @Path("categoryId") Long categoryId);
 
+    // Категории материалов конкретного пользователя
+    @GET("/api/users/{userId}/categories/with-materials")
+    Call<List<Category>> getUserCategoriesWithMaterials(@Path("userId") Long userId);
+
     @POST("/api/users/{userId}/materials")
     Call<Material> createMaterialForUser(@Path("userId") Long userId, @Body Material material);
 
