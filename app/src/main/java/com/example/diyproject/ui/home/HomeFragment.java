@@ -6,10 +6,12 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.StaggeredGridLayoutManager;
 
 import com.example.diyproject.R;
+import com.example.diyproject.instructionDetail.InstructionDetailFragment;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.ArrayList;
@@ -39,7 +41,10 @@ public class HomeFragment extends Fragment {
         RecyclerView rv = view.findViewById(R.id.rv_instructions);
         rv.setLayoutManager(new StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL));
         adapter = new InstructionHomeAdapter(instruction -> {
-            // следующий шаг открытие экрана инструкции
+            Bundle args = new Bundle();
+            args.putLong(InstructionDetailFragment.ARG_INSTRUCTION_ID, instruction.getId());
+            NavHostFragment.findNavController(this)
+                    .navigate(R.id.instructionDetailFragment, args);
         });
         rv.setAdapter(adapter);
 
@@ -92,6 +97,4 @@ public class HomeFragment extends Fragment {
             }
         });
     }
-
-
 }

@@ -16,6 +16,10 @@ public class Instruction implements Serializable {
     private String timeToComplete;
     private List<InstructionStep> steps;
 
+    private Long authorId;
+    private String authorName;
+    private String authorPhotoUri;
+
     public Instruction() {}
 
     // Геттеры и сеттеры
@@ -53,4 +57,13 @@ public class Instruction implements Serializable {
 
     public List<InstructionStep> getSteps() { return steps; }
     public void setSteps(List<InstructionStep> steps) { this.steps = steps; }
+
+    public Long getAuthorId() { return authorId; }
+    public void setAuthorId(Long authorId) { this.authorId = authorId; }
+
+    public String getAuthorName() { return authorName; }
+    public void setAuthorName(String authorName) { this.authorName = authorName; }
+
+    public String getAuthorPhotoUri() { return authorPhotoUri; }
+    public void setAuthorPhotoUri(String authorPhotoUri) { this.authorPhotoUri = authorPhotoUri; }
 }

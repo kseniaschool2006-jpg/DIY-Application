@@ -3,6 +3,7 @@ package com.example.diyproject.profile;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -14,14 +15,15 @@ import java.util.List;
 
 public class CreatedPostAdapter extends RecyclerView.Adapter<CreatedPostAdapter.ViewHolder>{
 
-    private final List<PostItemProfile> items;
-    private final OnEditClickListener listener;
-
-    public interface OnEditClickListener {
+    public interface OnPostClickListener {
+        void onPostClick(PostItemProfile item);
         void onEditClick(PostItemProfile item);
     }
 
-    public CreatedPostAdapter(List<PostItemProfile> items, OnEditClickListener listener) {
+    private final List<PostItemProfile> items;
+    private final OnPostClickListener listener;
+
+    public CreatedPostAdapter(List<PostItemProfile> items, OnPostClickListener listener) {
         this.items = items;
         this.listener = listener;
     }
@@ -36,7 +38,7 @@ public class CreatedPostAdapter extends RecyclerView.Adapter<CreatedPostAdapter.
     }
 
     @Override
-    public void onBindViewHolder( ViewHolder holder, int position) {
+    public void onBindViewHolder(ViewHolder holder, int position) {
         PostItemProfile item = items.get(position);
 
         if (item.getImageUri() != null && !item.getImageUri().trim().isEmpty()) {
@@ -50,6 +52,12 @@ public class CreatedPostAdapter extends RecyclerView.Adapter<CreatedPostAdapter.
         } else {
             holder.binding.ivPostImage.setImageResource(R.drawable.post_image);
         }
+
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onPostClick(item);
+            }
+        });
 
         holder.binding.btnEditPost.setOnClickListener(v -> {
             if (listener != null) {
@@ -71,5 +79,4 @@ public class CreatedPostAdapter extends RecyclerView.Adapter<CreatedPostAdapter.
             this.binding = binding;
         }
     }
-
 }

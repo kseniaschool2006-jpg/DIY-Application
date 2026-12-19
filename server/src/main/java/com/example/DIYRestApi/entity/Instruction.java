@@ -58,6 +58,13 @@ public class Instruction {
     @JsonIgnore
     private Set<Album> albums = new HashSet<>();
 
+    @Transient
+    private Long authorId;
+    @Transient
+    private String authorName;
+    @Transient
+    private String authorPhotoUri;
+
     public Long getId() {
         return id;
     }
@@ -153,4 +160,13 @@ public class Instruction {
     public void setSteps(Set<InstructionStep> steps) {
         this.steps = steps;
     }
+
+    public Long getAuthorId() { return authorId; }
+    public void setAuthorId(Long authorId) { this.authorId = authorId; }
+
+    public String getAuthorName() { return authorName; }
+    public void setAuthorName(String authorName) { this.authorName = authorName; }
+
+    public String getAuthorPhotoUri() { return authorPhotoUri; }
+    public void setAuthorPhotoUri(String authorPhotoUri) { this.authorPhotoUri = authorPhotoUri; }
 }

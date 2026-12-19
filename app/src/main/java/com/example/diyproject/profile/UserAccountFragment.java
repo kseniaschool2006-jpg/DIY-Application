@@ -12,12 +12,13 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentUserAccountBinding;
+import com.example.diyproject.instructionDetail.InstructionDetailFragment;
 import com.example.diyproject.model.PostItemProfile;
 import com.example.diyproject.model.UserProfile;
+import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,13 +31,12 @@ public class UserAccountFragment extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
         binding = FragmentUserAccountBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
 
     @Override
-    public void onViewCreated( View view, Bundle savedInstanceState) {
+    public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
         loadUserAccount();
@@ -48,7 +48,6 @@ public class UserAccountFragment extends Fragment {
             String targetAuthorName = getArguments().getString("author_name", "");
         }
     }
-
 
     private void loadUserAccount() {
         binding.topbarUserAccount.tvTopBarTitle.setText("");
@@ -79,13 +78,12 @@ public class UserAccountFragment extends Fragment {
         updateFollowUi(user);
     }
 
-
     private void updateFollowUi(UserProfile user) {
         String stats = user.getFollowersCount() + " подписчиков • " + user.getFollowingCount() + " подписка";
         binding.tvFollowStats.setText(stats);
 
-        com.google.android.material.button.MaterialButton btnFollow =
-                (com.google.android.material.button.MaterialButton) binding.btnFollow;
+        MaterialButton btnFollow =
+                (MaterialButton) binding.btnFollow;
 
         int greenColor = ContextCompat.getColor(requireContext(), R.color.color_green);
         int whiteColor = ContextCompat.getColor(requireContext(), R.color.color_white);
@@ -139,15 +137,16 @@ public class UserAccountFragment extends Fragment {
         items.add(new PostItemProfile(3, R.drawable.post_image));
         items.add(new PostItemProfile(4, R.drawable.post_image));
 
-        UserCreatedAdapter adapter = new UserCreatedAdapter(items, item ->
-                //TODO Открытие инструкции
-                Toast.makeText(requireContext(), "Работа #" + item.getId(), Toast.LENGTH_SHORT).show()
-        );
+        UserCreatedAdapter adapter = new UserCreatedAdapter(items, item -> {
+            Bundle args = new Bundle();
+            args.putLong(InstructionDetailFragment.ARG_INSTRUCTION_ID, item.getId());
+            Navigation.findNavController(requireActivity(), R.id.nav_host_fragment)
+                    .navigate(R.id.instructionDetailFragment, args);
+        });
 
         binding.rvCreatedItems.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         int spacingInDp = 10;
-        int spacingInPx = Math.round(spacingInDp *getResources().getDisplayMetrics().density);
-
+        int spacingInPx = Math.round(spacingInDp * getResources().getDisplayMetrics().density);
 
         binding.rvCreatedItems.addItemDecoration(new GridSpacingItemDecoration(2, spacingInPx, false));
         binding.rvCreatedItems.setAdapter(adapter);

@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentCreatedPostProfileBinding;
+import com.example.diyproject.instructionDetail.InstructionDetailFragment;
 import com.example.diyproject.model.PostItemProfile;
 import com.example.diyproject.service.NetworkService;
 import com.example.diyproject.service.SessionManager;
@@ -26,7 +27,6 @@ import java.util.List;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
-
 
 public class CreatedPostProfileFragment extends Fragment {
 
@@ -47,11 +47,22 @@ public class CreatedPostProfileFragment extends Fragment {
         int spacingInPx = Math.round(spacingInDp * getResources().getDisplayMetrics().density);
         binding.recyclerView.addItemDecoration(new GridSpacingItemDecoration(2, spacingInPx, false));
 
-        adapter = new CreatedPostAdapter(postList, item -> {
-            Bundle args = new Bundle();
-            args.putLong("instruction_id", item.getId());
-            NavHostFragment.findNavController(CreatedPostProfileFragment.this)
-                    .navigate(R.id.editInstructionFragment, args);
+        adapter = new CreatedPostAdapter(postList, new CreatedPostAdapter.OnPostClickListener() {
+            @Override
+            public void onPostClick(PostItemProfile item) {
+                Bundle args = new Bundle();
+                args.putLong(InstructionDetailFragment.ARG_INSTRUCTION_ID, item.getId());
+                NavHostFragment.findNavController(CreatedPostProfileFragment.this)
+                        .navigate(R.id.instructionDetailFragment, args);
+            }
+
+            @Override
+            public void onEditClick(PostItemProfile item) {
+                Bundle args = new Bundle();
+                args.putLong("instruction_id", item.getId());
+                NavHostFragment.findNavController(CreatedPostProfileFragment.this)
+                        .navigate(R.id.editInstructionFragment, args);
+            }
         });
 
         binding.recyclerView.setAdapter(adapter);

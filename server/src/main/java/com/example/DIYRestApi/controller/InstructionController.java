@@ -83,7 +83,18 @@ public class InstructionController {
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable Long id) {
         return instructionRepository.findById(id)
-                .map(ResponseEntity::ok)
+                .map(instruction -> {
+
+                    if (instruction.getUsers() != null && !instruction.getUsers().isEmpty()) {
+                        User author = instruction.getUsers().iterator().next();
+                        instruction.setAuthorId(author.getId());
+                        instruction.setAuthorName(author.getDisplayName() != null
+                                ? author.getDisplayName()
+                                : author.getUsername());
+                        instruction.setAuthorPhotoUri(author.getPhotoUri());
+                    }
+                    return ResponseEntity.ok(instruction);
+                })
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -175,22 +186,18 @@ public class InstructionController {
             return ResponseEntity.notFound().build();
         }
 
-        // 1. Отвязываем от пользователей
         for (User user : new HashSet<>(instruction.getUsers())) {
             user.getInstructions().remove(instruction);
         }
 
-        // 2. Отвязываем от альбомов
         for (Album album : new HashSet<>(instruction.getAlbums())) {
             album.getInstructions().remove(instruction);
         }
 
-        // 3. Очищаем категории, хэштеги, материалы
         instruction.getCategories().clear();
         instruction.getHashtags().clear();
         instruction.getMaterials().clear();
 
-        // 4. Шаги удалятся каскадно (orphanRemoval = true), но можно и явно
         instruction.getSteps().clear();
 
         instructionRepository.save(instruction);

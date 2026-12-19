@@ -6,7 +6,9 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -16,11 +18,21 @@ import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentInstructionDetailBinding;
 import com.example.diyproject.model.InstructionStepItem;
 import com.example.diyproject.model.StepMediaItem;
+import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.classes.Category;
+import com.example.diyproject.service.classes.Hashtag;
+import com.example.diyproject.service.classes.Instruction;
+import com.example.diyproject.service.classes.InstructionStep;
 import com.example.diyproject.service.classes.Material;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class InstructionDetailFragment extends Fragment {
     public static final String ARG_INSTRUCTION_ID = "instruction_id";
@@ -47,11 +59,20 @@ public class InstructionDetailFragment extends Fragment {
         setupClicks();
         setupLists();
 
+        if (getArguments() != null) {
+            authorId = getArguments().getLong(ARG_USER_ID, -1L);
+            authorName = getArguments().getString(ARG_AUTHOR_NAME, "");
+        }
+
         long instructionId = getArguments() != null
                 ? getArguments().getLong(ARG_INSTRUCTION_ID, -1L)
                 : -1L;
 
-        loadSampleFrogInstruction(instructionId);
+        if (instructionId != -1L) {
+            loadInstructionFromDatabase(instructionId);
+        } else {
+            loadSampleFrogInstruction(instructionId);
+        }
     }
 
     private void setupClicks() {
@@ -77,6 +98,102 @@ public class InstructionDetailFragment extends Fragment {
         });
         binding.rvSteps.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvSteps.setAdapter(stepAdapter);
+    }
+
+    private void loadInstructionFromDatabase(long instructionId) {
+        NetworkService.getInstance().getApi().getInstructionById(instructionId).enqueue(new Callback<Instruction>() {
+            @Override
+            public void onResponse(@NonNull Call<Instruction> call, @NonNull Response<Instruction> response) {
+                if (!isAdded() || binding == null) return;
+                if (response.isSuccessful() && response.body() != null) {
+                    Instruction inst = response.body();
+                    bindInstructionData(inst);
+                } else {
+                    loadSampleFrogInstruction(instructionId);
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<Instruction> call, @NonNull Throwable t) {
+                if (!isAdded() || binding == null) return;
+                loadSampleFrogInstruction(instructionId);
+            }
+        });
+    }
+
+    private void bindInstructionData(Instruction inst) {
+        String dispAuthor = inst.getAuthorName() != null && !inst.getAuthorName().isEmpty()
+                ? inst.getAuthorName()
+                : (authorName != null && !authorName.isEmpty() ? authorName : "Автор");
+
+        String avatarUri;
+        if (inst.getAuthorPhotoUri() != null && !inst.getAuthorPhotoUri().isEmpty()) {
+            avatarUri = inst.getAuthorPhotoUri();
+        } else {
+            avatarUri = Uri.parse("android.resource://" + requireContext().getPackageName() + "/" + R.drawable.profile_img).toString();
+        }
+
+        if (inst.getAuthorId() != null) {
+            authorId = inst.getAuthorId();
+        }
+        authorName = dispAuthor;
+
+        String mainPhotoUri = inst.getImageUri() != null ? inst.getImageUri() : "";
+
+        String duration = inst.getTimeToComplete() != null ? inst.getTimeToComplete() : "";
+        String topic = "";
+        if (inst.getCategories() != null && !inst.getCategories().isEmpty()) {
+            Category firstCat = inst.getCategories().get(0);
+            if (firstCat != null && firstCat.getName() != null) {
+                topic = firstCat.getName();
+            }
+        }
+
+        bindHeader(
+                authorId,
+                dispAuthor,
+                avatarUri,
+                mainPhotoUri,
+                inst.getTitle() != null ? inst.getTitle() : "",
+                inst.getDescription() != null ? inst.getDescription() : "",
+                duration,
+                topic
+        );
+
+        List<String> hashtagStrings = new ArrayList<>();
+        if (inst.getHashtags() != null) {
+            for (Hashtag h : inst.getHashtags()) {
+                if (h != null && h.getName() != null && !h.getName().trim().isEmpty()) {
+                    hashtagStrings.add(h.getName());
+                }
+            }
+        }
+        bindHashtags(hashtagStrings);
+
+        if (inst.getMaterials() != null) {
+            bindMaterials(inst.getMaterials());
+        }
+
+        List<InstructionStepItem> stepItems = new ArrayList<>();
+        if (inst.getSteps() != null) {
+            int num = 1;
+            for (InstructionStep s : inst.getSteps()) {
+                if (s == null) continue;
+                int stepNo = s.getStepNumber() != null ? s.getStepNumber() : num;
+                List<StepMediaItem> mediaList = new ArrayList<>();
+                if (s.getImageUri() != null && !s.getImageUri().trim().isEmpty()) {
+                    mediaList.add(new StepMediaItem(s.getImageUri(), StepMediaItem.TYPE_IMAGE, 0));
+                }
+                stepItems.add(new InstructionStepItem(
+                        stepNo,
+                        s.getTitle() != null ? s.getTitle() : "",
+                        s.getDescription() != null ? s.getDescription() : "",
+                        mediaList
+                ));
+                num++;
+            }
+        }
+        bindSteps(stepItems);
     }
 
     private void loadSampleFrogInstruction(long instructionId) {
@@ -140,8 +257,20 @@ public class InstructionDetailFragment extends Fragment {
         binding.tvAuthorName.setText(authorName);
         binding.tvTitle.setText(title);
         binding.tvDescription.setText(description);
-        binding.chipDuration.setText(duration);
-        binding.chipTopic.setText(topic);
+
+        if (duration == null || duration.trim().isEmpty()) {
+            binding.chipDuration.setVisibility(View.GONE);
+        } else {
+            binding.chipDuration.setVisibility(View.VISIBLE);
+            binding.chipDuration.setText(duration);
+        }
+
+        if (topic == null || topic.trim().isEmpty()) {
+            binding.chipTopic.setVisibility(View.GONE);
+        } else {
+            binding.chipTopic.setVisibility(View.VISIBLE);
+            binding.chipTopic.setText(topic);
+        }
 
         Glide.with(this)
                 .load(avatarUri)
@@ -150,12 +279,16 @@ public class InstructionDetailFragment extends Fragment {
                 .centerCrop()
                 .into(binding.ivAuthorAvatar);
 
-        Glide.with(this)
-                .load(mainPhotoUri)
-                .placeholder(R.drawable.post_image)
-                .error(R.drawable.post_image)
-                .centerCrop()
-                .into(binding.ivItemPhoto);
+        if (mainPhotoUri != null && !mainPhotoUri.trim().isEmpty()) {
+            Glide.with(this)
+                    .load(mainPhotoUri)
+                    .placeholder(R.drawable.post_image)
+                    .error(R.drawable.post_image)
+                    .centerCrop()
+                    .into(binding.ivItemPhoto);
+        } else {
+            binding.ivItemPhoto.setImageResource(R.drawable.post_image);
+        }
     }
 
     public void bindHashtags(List<String> hashtags) {
