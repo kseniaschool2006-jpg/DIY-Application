@@ -165,12 +165,37 @@ public class InstructionController {
         }).orElse(ResponseEntity.notFound().build());
     }
 
+    @Transactional
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable Long id) {
-        if (!instructionRepository.existsById(id)) {
+        System.out.println("DeleteInstruction: server delete id=" + id);
+
+        Instruction instruction = instructionRepository.findById(id).orElse(null);
+        if (instruction == null) {
             return ResponseEntity.notFound().build();
         }
-        instructionRepository.deleteById(id);
+
+        // 1. Отвязываем от пользователей
+        for (User user : new HashSet<>(instruction.getUsers())) {
+            user.getInstructions().remove(instruction);
+        }
+
+        // 2. Отвязываем от альбомов
+        for (Album album : new HashSet<>(instruction.getAlbums())) {
+            album.getInstructions().remove(instruction);
+        }
+
+        // 3. Очищаем категории, хэштеги, материалы
+        instruction.getCategories().clear();
+        instruction.getHashtags().clear();
+        instruction.getMaterials().clear();
+
+        // 4. Шаги удалятся каскадно (orphanRemoval = true), но можно и явно
+        instruction.getSteps().clear();
+
+        instructionRepository.save(instruction);
+        instructionRepository.delete(instruction);
+
         return ResponseEntity.ok().build();
     }
 }

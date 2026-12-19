@@ -31,6 +31,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.DialogAddHashtagBinding;
+import com.example.diyproject.databinding.DialogDeleteInstructionBinding;
 import com.example.diyproject.databinding.FragmentEditInstructionBinding;
 import com.example.diyproject.service.NetworkService;
 import com.example.diyproject.service.TestUserSession;
@@ -42,9 +43,13 @@ import com.example.diyproject.service.classes.Material;
 import com.example.diyproject.ui.common.SaveDraftBottomSheet;
 import com.example.diyproject.ui.storage.MaterialAdapter;
 
+
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
+
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 
@@ -70,6 +75,7 @@ public class EditInstructionFragment extends Fragment {
 
     private EditInstructionViewModel viewModel;
     private FragmentEditInstructionBinding binding;
+    private long instructionId = -1L;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickStepImage =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
@@ -112,12 +118,29 @@ public class EditInstructionFragment extends Fragment {
 
         viewModel = new ViewModelProvider(this).get(EditInstructionViewModel.class);
 
-        // Аргументы с картинкой при старте (только если в ViewModel еще не сохранена картинка)
-        if (getArguments() != null && viewModel.getImageUri().getValue() == null) {
-            String imageUriString = getArguments().getString("instructionImageUri");
-            if (imageUriString != null && !imageUriString.isEmpty() && !"empty".equals(imageUriString)) {
-                Uri imageUri = Uri.parse(imageUriString);
-                viewModel.setImageUri(imageUri);
+        if (getArguments() != null) {
+            instructionId = getArguments().getLong("instruction_id", -1L);
+        }
+
+        if (instructionId != -1L) {
+            binding.btnDelete.setVisibility(View.VISIBLE);
+            viewModel.setInstructionId(instructionId);
+            if (!viewModel.isDataLoaded()) {
+                loadInstructionForEditing(instructionId);
+                viewModel.setDataLoaded(true);
+            }
+        } else {
+            binding.btnDelete.setVisibility(View.GONE);
+            if (viewModel.isEditMode() || viewModel.isDataLoaded()) {
+                viewModel.reset();
+            }
+            // Аргументы с картинкой при старте (только если в ViewModel еще не сохранена картинка)
+            if (viewModel.getImageUri().getValue() == null) {
+                String imageUriString = getArguments() != null ? getArguments().getString("instructionImageUri") : null;
+                if (imageUriString != null && !imageUriString.isEmpty() && !"empty".equals(imageUriString)) {
+                    Uri imageUri = Uri.parse(imageUriString);
+                    viewModel.setImageUri(imageUri);
+                }
             }
         }
 
@@ -137,19 +160,23 @@ public class EditInstructionFragment extends Fragment {
         binding.ivInstructionImage.setOnClickListener(openGalleryPicker);
 
         binding.customToolbar.btnLeftAction.setOnClickListener(v -> {
-            SaveDraftBottomSheet bottomSheet = new SaveDraftBottomSheet();
-            bottomSheet.setListener(new SaveDraftBottomSheet.OnDraftActionListener() {
-                @Override
-                public void onDelete() {
-                    NavHostFragment.findNavController(EditInstructionFragment.this).popBackStack();
-                }
+            if (instructionId != -1L) {
+                NavHostFragment.findNavController(EditInstructionFragment.this).popBackStack();
+            } else {
+                SaveDraftBottomSheet bottomSheet = new SaveDraftBottomSheet();
+                bottomSheet.setListener(new SaveDraftBottomSheet.OnDraftActionListener() {
+                    @Override
+                    public void onDelete() {
+                        NavHostFragment.findNavController(EditInstructionFragment.this).popBackStack();
+                    }
 
-                @Override
-                public void onSaveDraft() {
-                    NavHostFragment.findNavController(EditInstructionFragment.this).popBackStack();
-                }
-            });
-            bottomSheet.show(getParentFragmentManager(), "SaveDraftBottomSheet");
+                    @Override
+                    public void onSaveDraft() {
+                        NavHostFragment.findNavController(EditInstructionFragment.this).popBackStack();
+                    }
+                });
+                bottomSheet.show(getParentFragmentManager(), "SaveDraftBottomSheet");
+            }
         });
 
         binding.cardTheme.tvTitle.setText("Выбор категории");
@@ -171,7 +198,7 @@ public class EditInstructionFragment extends Fragment {
                 binding.cardTheme.chipGroup.removeAllViews();
                 binding.cardTheme.chipGroup.setVisibility(View.GONE);
             }
-            updateShareButtonState();
+            updateSaveButtonState();
         });
 
         getParentFragmentManager().setFragmentResultListener("themeRequest", getViewLifecycleOwner(), (requestKey, result) -> {
@@ -197,7 +224,6 @@ public class EditInstructionFragment extends Fragment {
             popupMenu.getMenu().add("2 часа");
             popupMenu.getMenu().add("3 часа");
             popupMenu.getMenu().add("Более 3 часов");
-
             popupMenu.setOnMenuItemClickListener(item -> {
                 String chosenTime = item.getTitle().toString();
                 viewModel.setSelectedTime(chosenTime);
@@ -220,7 +246,7 @@ public class EditInstructionFragment extends Fragment {
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 binding.cardTitle.tvTitleCounter.setText(s.length() + "/100");
                 viewModel.setTitle(s.toString());
-                updateShareButtonState();
+                updateSaveButtonState();
             }
 
             @Override
@@ -346,6 +372,7 @@ public class EditInstructionFragment extends Fragment {
                         Material fromSelection = findMaterialByTitle(selectedList, title);
                         if (fromSelection != null) {
                             Material copy = new Material(fromSelection.getTitle(), fromSelection.getDescription(), fromSelection.getTag(), fromSelection.getImageUri());
+                            copy.setId(fromSelection.getId());
                             copy.setCategories(fromSelection.getCategories());
                             newItems.add(copy);
                         } else {
@@ -397,7 +424,7 @@ public class EditInstructionFragment extends Fragment {
             }
         });
 
-        if (viewModel.getInstructionSteps().getValue() == null || viewModel.getInstructionSteps().getValue().isEmpty()) {
+        if (instructionId == -1L && (viewModel.getInstructionSteps().getValue() == null || viewModel.getInstructionSteps().getValue().isEmpty())) {
             steps = new ArrayList<>();
             steps.add(new InstructionStep("", null));
             viewModel.setInstructionSteps(steps);
@@ -410,8 +437,10 @@ public class EditInstructionFragment extends Fragment {
             binding.rvInstructionSteps.smoothScrollToPosition(steps.size() - 1);
         });
 
-        updateShareButtonState();
-        binding.btnShare.setOnClickListener(v -> {
+        updateSaveButtonState();
+
+        binding.btnSave.setOnClickListener(v -> {
+
             String title = binding.cardTitle.etTitle.getText().toString().trim();
             if (title.isEmpty()) {
                 Toast.makeText(requireContext(), "Введите название инструкции", Toast.LENGTH_SHORT).show();
@@ -449,16 +478,210 @@ public class EditInstructionFragment extends Fragment {
 
             NetworkService.getInstance().getApi().getAllCategories().enqueue(new Callback<List<Category>>() {
                 @Override
-                public void onResponse(Call<List<Category>> call, Response<List<Category>> response) {
+                public void onResponse(@NonNull Call<List<Category>> call, @NonNull Response<List<Category>> response) {
                     List<Category> dbCategories = (response.isSuccessful() && response.body() != null) ? response.body() : new ArrayList<>();
-                    saveInstructionToServer(title, description, mainImageUriString, time, commentsDisabled, dbCategories, hashtagList, materials, backendSteps);
+                    if (instructionId != -1L) {
+                        updateInstructionOnServer(instructionId, title, description, mainImageUriString, time, commentsDisabled, dbCategories, hashtagList, materials, backendSteps);
+                    } else {
+                        saveInstructionToServer(title, description, mainImageUriString, time, commentsDisabled, dbCategories, hashtagList, materials, backendSteps);
+                    }
                 }
 
                 @Override
-                public void onFailure(Call<List<Category>> call, Throwable t) {
-                    saveInstructionToServer(title, description, mainImageUriString, time, commentsDisabled, new ArrayList<>(), hashtagList, materials, backendSteps);
+                public void onFailure(@NonNull Call<List<Category>> call, @NonNull Throwable t) {
+                    List<Category> dbCategories = new ArrayList<>();
+                    if (instructionId != -1L) {
+                        updateInstructionOnServer(instructionId, title, description, mainImageUriString, time, commentsDisabled, dbCategories, hashtagList, materials, backendSteps);
+                    } else {
+                        saveInstructionToServer(title, description, mainImageUriString, time, commentsDisabled, dbCategories, hashtagList, materials, backendSteps);
+                    }
                 }
             });
+        });
+
+        binding.btnDelete.setOnClickListener(v -> showDeleteDialog());
+    }
+
+    private void loadInstructionForEditing(long id) {
+        NetworkService.getInstance()
+                .getApi()
+                .getInstructionById(id)
+                .enqueue(new Callback<Instruction>() {
+            @Override
+            public void onResponse(@NonNull Call<Instruction> call, @NonNull Response<Instruction> response) {
+                if (!isAdded() || binding == null) return;
+                if (response.isSuccessful() && response.body() != null) {
+                    Instruction inst = response.body();
+
+                    if (inst.getTitle() != null) {
+                        viewModel.setTitle(inst.getTitle());
+                        binding.cardTitle.etTitle.setText(inst.getTitle());
+                    }
+                    if (inst.getDescription() != null) {
+                        viewModel.setDescription(inst.getDescription());
+                        binding.cardDescription.etDescription.setText(inst.getDescription());
+                    }
+                    if (inst.getTimeToComplete() != null) {
+                        viewModel.setSelectedTime(inst.getTimeToComplete());
+                        binding.cardTime.tvSelectedTime.setText(inst.getTimeToComplete());
+                    }
+                    if (inst.getImageUri() != null && !inst.getImageUri().isEmpty()) {
+                        viewModel.setImageUri(Uri.parse(inst.getImageUri()));
+                    }
+                    boolean commentsDisabled = inst.getCommentsDisabled() != null && inst.getCommentsDisabled();
+                    binding.switchComments.setChecked(commentsDisabled);
+
+                    if (inst.getCategories() != null && !inst.getCategories().isEmpty()) {
+                        ArrayList<String> catNames = new ArrayList<>();
+                        for (Category c : inst.getCategories()) {
+                            if (c != null && c.getName() != null) {
+                                catNames.add(c.getName());
+                            }
+                        }
+                        viewModel.setSelectedCategories(catNames);
+                    }
+
+                    if (inst.getHashtags() != null && !inst.getHashtags().isEmpty()) {
+                        hashtagSet.clear();
+                        for (Hashtag h : inst.getHashtags()) {
+                            if (h != null && h.getName() != null) {
+                                hashtagSet.add(h.getName().replace("#", "").trim());
+                            }
+                        }
+                        viewModel.setHashtags(new LinkedHashSet<>(hashtagSet));
+                        refreshHashtagChips(binding.cardDescription.chipGroupTags);
+                    }
+
+                    if (inst.getMaterials() != null && !inst.getMaterials().isEmpty()) {
+                        selectedMaterialItems = new ArrayList<>(inst.getMaterials());
+                        selectedMaterialTitles = new ArrayList<>();
+                        for (Material m : inst.getMaterials()) {
+                            if (m != null && m.getTitle() != null) {
+                                selectedMaterialTitles.add(m.getTitle());
+                            }
+                        }
+                        viewModel.setSelectedMaterialItems(selectedMaterialItems);
+                        viewModel.setSelectedMaterialTitles(selectedMaterialTitles);
+                    }
+
+                    if (inst.getSteps() != null && !inst.getSteps().isEmpty()) {
+                        steps = new ArrayList<>(inst.getSteps());
+                        viewModel.setInstructionSteps(steps);
+                    } else {
+                        steps = new ArrayList<>();
+                        steps.add(new InstructionStep("", null));
+                        viewModel.setInstructionSteps(steps);
+                    }
+
+                    updateSaveButtonState();
+                    viewModel.setDataLoaded(true);
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<Instruction> call, @NonNull Throwable t) {
+                if (!isAdded()) return;
+                Toast.makeText(requireContext(), "Не удалось загрузить инструкцию", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void updateInstructionOnServer(long id, String title, String description, String imageUri, String time, boolean commentsDisabled, List<Category> dbCategories, List<Hashtag> hashtagList, List<Material> materials, List<InstructionStep> backendSteps) {
+        Instruction instruction = new Instruction();
+        instruction.setTitle(title);
+        instruction.setDescription(description);
+        instruction.setImageUri(imageUri);
+        instruction.setTimeToComplete(time);
+        instruction.setCommentsDisabled(commentsDisabled);
+        instruction.setHashtags(hashtagList);
+        instruction.setMaterials(materials);
+        instruction.setSteps(backendSteps);
+
+        List<String> selectedCatNames = viewModel.getSelectedCategories().getValue();
+        if (selectedCatNames != null && !selectedCatNames.isEmpty()) {
+
+            List<Category> catList = new ArrayList<>();
+            for (String name : selectedCatNames) {
+                if (name == null || name.trim().isEmpty()) continue;
+                Category matched = null;
+                for (Category dbCat : dbCategories) {
+                    if (dbCat != null && dbCat.getName() != null && dbCat.getName().trim().equalsIgnoreCase(name.trim())) {
+                        matched = dbCat;
+                        break;
+                    }
+                }
+                if (matched != null) {
+                    catList.add(matched);
+                } else {
+                    Category c = new Category();
+                    c.setName(name.trim());
+                    catList.add(c);
+                }
+            }
+            instruction.setCategories(catList);
+        }
+
+        NetworkService.getInstance().getApi()
+                .updateInstruction(id, instruction)
+                .enqueue(new Callback<Instruction>() {
+                    @Override
+                    public void onResponse(@NonNull Call<Instruction> call, @NonNull Response<Instruction> response) {
+                        if (!isAdded()) return;
+                        if (response.isSuccessful()) {
+                            Toast.makeText(requireContext(), "Инструкция успешно обновлена!", Toast.LENGTH_SHORT).show();
+                            NavHostFragment.findNavController(EditInstructionFragment.this).popBackStack();
+                        } else {
+                            Toast.makeText(requireContext(), "Ошибка обновления (" + response.code() + ")", Toast.LENGTH_LONG).show();
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<Instruction> call, @NonNull Throwable t) {
+                        if (!isAdded()) return;
+                        Toast.makeText(requireContext(), "Ошибка сети при обновлении: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
+    private void showDeleteDialog() {
+        DialogDeleteInstructionBinding dialogBinding =
+                DialogDeleteInstructionBinding.inflate(getLayoutInflater());
+
+        BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
+        dialog.setContentView(dialogBinding.getRoot());
+
+        dialogBinding.btnCancel.setOnClickListener(v -> dialog.dismiss());
+        dialogBinding.btnDelete.setOnClickListener(v -> {
+            dialog.dismiss();
+            deleteInstructionOnServer(instructionId);
+        });
+
+        dialog.show();
+    }
+    private void deleteInstructionOnServer(long id) {
+
+        NetworkService.getInstance()
+                .getApi()
+                .deleteInstruction(id)
+                .enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
+
+                if (!isAdded()) return;
+                if (response.isSuccessful()) {
+                    Toast.makeText(requireContext(), "Инструкция удалена", Toast.LENGTH_SHORT).show();
+                    NavHostFragment.findNavController(EditInstructionFragment.this).popBackStack();
+                } else {
+                    Toast.makeText(requireContext(), "Не удалось удалить инструкцию", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
+                android.util.Log.e("DeleteInstruction", "onFailure: " + t.getMessage(), t);
+                if (!isAdded()) return;
+                Toast.makeText(requireContext(), "Ошибка сети при удалении", Toast.LENGTH_SHORT).show();
+            }
         });
     }
 
@@ -496,11 +719,14 @@ public class EditInstructionFragment extends Fragment {
             instruction.setCategories(catList);
         }
 
+
         NetworkService.getInstance().getApi()
                 .createInstructionForUser(TestUserSession.getUserId(), instruction)
                 .enqueue(new Callback<Instruction>() {
                     @Override
-                    public void onResponse(Call<Instruction> call, Response<Instruction> response) {
+                    public void onResponse(@NonNull Call<Instruction> call, @NonNull Response<Instruction> response) {
+
+                        if (!isAdded()) return;
                         if (response.isSuccessful() && response.body() != null) {
                             Toast.makeText(requireContext(), "Инструкция успешно сохранена в БД!", Toast.LENGTH_SHORT).show();
                             NavHostFragment.findNavController(EditInstructionFragment.this).popBackStack();
@@ -510,7 +736,9 @@ public class EditInstructionFragment extends Fragment {
                     }
 
                     @Override
-                    public void onFailure(Call<Instruction> call, Throwable t) {
+                    public void onFailure(@NonNull Call<Instruction> call, @NonNull Throwable t) {
+                        android.util.Log.e("SaveInstruction", "onFailure: " + t.getMessage(), t);
+                        if (!isAdded()) return;
                         Toast.makeText(requireContext(), "Ошибка подключения к БД при сохранении: " + t.getMessage(), Toast.LENGTH_LONG).show();
                     }
                 });
@@ -619,7 +847,8 @@ public class EditInstructionFragment extends Fragment {
 
         NetworkService.getInstance().getApi().getAllHashtags().enqueue(new Callback<List<Hashtag>>() {
             @Override
-            public void onResponse(Call<List<Hashtag>> call, Response<List<Hashtag>> response) {
+            public void onResponse(@NonNull Call<List<Hashtag>> call, @NonNull Response<List<Hashtag>> response) {
+                if (!isAdded()) return;
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
                     List<String> tagNames = new ArrayList<>();
                     for (Hashtag h : response.body()) {
@@ -636,7 +865,7 @@ public class EditInstructionFragment extends Fragment {
             }
 
             @Override
-            public void onFailure(Call<List<Hashtag>> call, Throwable t) {}
+            public void onFailure(@NonNull Call<List<Hashtag>> call, @NonNull Throwable t) {}
         });
 
         dialogBinding.etNewTag.setOnItemClickListener((parent, view, position, id) -> {
@@ -699,7 +928,7 @@ public class EditInstructionFragment extends Fragment {
         }
     }
 
-    private void updateShareButtonState() {
+    private void updateSaveButtonState() {
         if (binding == null) return;
         String titleText = binding.cardTitle.etTitle.getText().toString().trim();
         List<String> categories = viewModel != null ? viewModel.getSelectedCategories().getValue() : null;
@@ -709,8 +938,8 @@ public class EditInstructionFragment extends Fragment {
 
         boolean isReady = hasTitle && hasCategory;
 
-        binding.btnShare.setEnabled(isReady);
-        binding.btnShare.setAlpha(isReady ? 1.0f : 0.5f);
+        binding.btnSave.setEnabled(isReady);
+        binding.btnSave.setAlpha(isReady ? 1.0f : 0.5f);
     }
 
     @Override
