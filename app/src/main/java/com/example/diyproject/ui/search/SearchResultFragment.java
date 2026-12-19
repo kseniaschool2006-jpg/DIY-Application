@@ -3,6 +3,7 @@ package com.example.diyproject.ui.search;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -10,13 +11,24 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.StaggeredGridLayoutManager;
-import com.example.diyproject.ui.home.InstructionHomeAdapter;
 
 import com.example.diyproject.R;
+import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.classes.Instruction;
+import com.example.diyproject.ui.home.InstructionHome;
+import com.example.diyproject.ui.home.InstructionHomeAdapter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class SearchResultFragment extends Fragment {
 
     private String query = "";
+    private InstructionHomeAdapter adapter;
 
     public SearchResultFragment() {
         super(R.layout.fragment_search_result);
@@ -46,10 +58,43 @@ public class SearchResultFragment extends Fragment {
 
         RecyclerView rv = view.findViewById(R.id.rv_results);
         rv.setLayoutManager(new StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL));
-        InstructionHomeAdapter adapter = new InstructionHomeAdapter(instruction -> {
+        adapter = new InstructionHomeAdapter(instruction -> {
             // открытие экрана инструкции потом для настеньки
         });
         rv.setAdapter(adapter);
-        adapter.setItems(InstructionRepository.search(query));
+
+        search();
+    }
+
+    private void search() {
+        NetworkService.getInstance().getApi().searchInstructions(query)
+                .enqueue(new Callback<List<Instruction>>() {
+                    @Override
+                    public void onResponse(@NonNull Call<List<Instruction>> call,
+                                           @NonNull Response<List<Instruction>> response) {
+                        if (!isAdded()) return;
+                        if (response.isSuccessful() && response.body() != null) {
+                            List<InstructionHome> list = new ArrayList<>();
+                            for (Instruction i : response.body()) {
+                                list.add(new InstructionHome(i.getId(), i.getTitle(), i.getImageUri()));
+                            }
+                            adapter.setItems(list);
+                            if (list.isEmpty()) {
+                                Toast.makeText(requireContext(), "Ничего не найдено",
+                                        Toast.LENGTH_SHORT).show();
+                            }
+                        } else {
+                            Toast.makeText(requireContext(), "Ошибка поиска: " + response.code(),
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<List<Instruction>> call, @NonNull Throwable t) {
+                        if (!isAdded()) return;
+                        Toast.makeText(requireContext(), "Нет связи с сервером",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
     }
 }

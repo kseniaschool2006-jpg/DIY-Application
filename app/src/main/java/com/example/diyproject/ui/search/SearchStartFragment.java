@@ -52,14 +52,14 @@ public class SearchStartFragment extends Fragment {
     }
     private List<SearchIdea> getMockIdeas() {
         List<SearchIdea> list = new ArrayList<>();
-        list.add(new SearchIdea("Посуда", R.drawable.instruction_1));
-        list.add(new SearchIdea("Хранение", R.drawable.instruction_2));
-        list.add(new SearchIdea("Брелок", R.drawable.instruction_3));
-        list.add(new SearchIdea("Свечи", R.drawable.instruction_4));
-        list.add(new SearchIdea("Лепка", R.drawable.instruction_1));
-        list.add(new SearchIdea("Гербарий", R.drawable.instruction_2));
-        list.add(new SearchIdea("Вязание", R.drawable.instruction_3));
-        list.add(new SearchIdea("Статуэтки", R.drawable.instruction_4));
+        list.add(new SearchIdea("Фигурки", R.drawable.instruction_3));
+        list.add(new SearchIdea("Декор", R.drawable.instruction_1));
+        list.add(new SearchIdea("Освещение", R.drawable.instruction_2));
+        list.add(new SearchIdea("Посуда", R.drawable.instruction_5));
+        list.add(new SearchIdea("Закладки", R.drawable.instruction_7));
+        list.add(new SearchIdea("Открытки", R.drawable.instruction_10));
+        list.add(new SearchIdea("Бумага", R.drawable.instruction_6));
+        list.add(new SearchIdea("Minecraft", R.drawable.instruction_4));
         return list;
     }
 }

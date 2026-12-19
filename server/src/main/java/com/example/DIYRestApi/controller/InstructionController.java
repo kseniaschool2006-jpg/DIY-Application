@@ -69,12 +69,16 @@ public class InstructionController {
         return ResponseEntity.ok(saved);
     }
 
-    //Anastasiya
-
     @GetMapping
     public List<Instruction> getAll() {
         return instructionRepository.findAll();
     }
+    @GetMapping("/search")
+    public List<Instruction> search(@RequestParam("query") String query) {
+        return instructionRepository.search(query.trim());
+    }
+
+    //Anastasiya
 
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable Long id) {

@@ -6,7 +6,7 @@ import java.util.List;
 public class Album implements Serializable {
     private Long id;
     private String name;
-    private List<Instruction> instructions; // Список инструкций в альбоме
+    private List<Instruction> instructions;
 
     public Album() {}
 

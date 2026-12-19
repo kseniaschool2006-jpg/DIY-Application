@@ -5,7 +5,7 @@ import java.util.List;
 import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.http.*;
-
+import java.util.Map;
 public interface JSONPlaceHolderApi {
 
     //  МАТЕРИАЛЫ
@@ -114,4 +114,15 @@ public interface JSONPlaceHolderApi {
     Call<ResponseBody> addInstructionToUser(@Path("userId") Long userId, @Path("instructionId") Long instructionId);
     @DELETE("/api/users/{userId}/instructions/{instructionId}")
     Call<ResponseBody> removeInstructionFromUser(@Path("userId") Long userId, @Path("instructionId") Long instructionId);
+
+    @GET("/api/instructions")
+    Call<List<Instruction>> getAllInstructions();
+
+    // Авторизация
+    @POST("/api/users/login")
+    Call<User> login(@Body Map<String, String> body);
+
+    // Поиск
+    @GET("/api/instructions/search")
+    Call<List<Instruction>> searchInstructions(@Query("query") String query);
 }

@@ -46,11 +46,35 @@
             android:maxLength="6" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_confirm"
-        style="@style/ButtonStyle.Secondary"
+    <FrameLayout
         android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <!-- Неактивная: видна, пока код не введён -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_confirm_inactive"
+            style="@style/ButtonStyle.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Войти" />
+
+        <!-- Активная: появляется поверх, когда введено 6 цифр -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_confirm"
+            style="@style/ButtonStyle.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Войти"
+            android:visibility="gone" />
+    </FrameLayout>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_resend"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Войти" />
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="@dimen/space_s"
+        android:textAllCaps="false"
+        android:textColor="@color/color_green" />
 
 </LinearLayout>

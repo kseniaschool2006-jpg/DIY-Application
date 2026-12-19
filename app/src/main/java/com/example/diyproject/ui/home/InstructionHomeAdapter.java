@@ -6,8 +6,10 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.example.diyproject.R;
 import com.google.android.material.imageview.ShapeableImageView;
 
@@ -23,7 +25,7 @@ public class InstructionHomeAdapter
 
     private final List<InstructionHome> items = new ArrayList<>();
     private final OnInstructionClickListener listener;
-
+    private static final String[] RATIOS = {"3:4", "1:1", "4:5", "2:3"};
     public InstructionHomeAdapter(OnInstructionClickListener listener) {
         this.listener = listener;
     }
@@ -47,7 +49,20 @@ public class InstructionHomeAdapter
         InstructionHome item = items.get(position);
 
         holder.title.setText(item.getTitle());
-        holder.image.setImageResource(item.getImageRes());
+
+        ConstraintLayout.LayoutParams lp =
+                (ConstraintLayout.LayoutParams) holder.image.getLayoutParams();
+        lp.dimensionRatio = RATIOS[position % RATIOS.length];
+        holder.image.setLayoutParams(lp);
+
+        if (item.getImageUri() != null && !item.getImageUri().isEmpty()) {
+            Glide.with(holder.image)
+                    .load(item.getImageUri())
+                    .centerCrop()
+                    .into(holder.image);
+        } else {
+            holder.image.setImageResource(item.getImageRes());
+        }
 
         holder.itemView.setOnClickListener(v -> listener.onInstructionClick(item));
     }

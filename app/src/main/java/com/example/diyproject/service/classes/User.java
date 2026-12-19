@@ -12,6 +12,8 @@ public class User implements Serializable {
     private List<Album> albums;
     private List<Material> materials;
     private List<Instruction> instructions;
+    private String email;
+    private String phone;
 
     public User() {}
 
@@ -38,4 +40,10 @@ public class User implements Serializable {
 
     public List<Instruction> getInstructions() { return instructions; }
     public void setInstructions(List<Instruction> instructions) { this.instructions = instructions; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
 }
