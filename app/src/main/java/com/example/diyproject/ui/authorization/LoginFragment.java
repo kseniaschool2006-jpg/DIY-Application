@@ -3,21 +3,31 @@ package com.example.diyproject.ui.authorization;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.util.Patterns;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
-import com.example.diyproject.R;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 
+import com.example.diyproject.R;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.util.regex.Pattern;
+
 public class LoginFragment extends Fragment {
+
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+
+    // TODO: вставь свою регулярку для телефона.
+    // Пока заглушка: необязательный +, затем от 10 до 15 цифр.
+    private static final Pattern PHONE_PATTERN =
+            Pattern.compile("^\\+?[0-9]{10,15}$");
 
     private TextInputLayout tilLogin;
     private TextInputEditText etLogin;
@@ -56,16 +66,13 @@ public class LoginFragment extends Fragment {
     private void onLoginClick() {
         String value = etLogin.getText() == null ? "" : etLogin.getText().toString().trim();
 
-        boolean isEmail = Patterns.EMAIL_ADDRESS.matcher(value).matches();
-        boolean isPhone = Patterns.PHONE.matcher(value).matches()
-                && value.replaceAll("\\D", "").length() >= 10;
+        boolean isEmail = EMAIL_PATTERN.matcher(value).matches();
+        boolean isPhone = PHONE_PATTERN.matcher(normalizePhone(value)).matches();
 
         if (!isEmail && !isPhone) {
             tilLogin.setError("Введите почту или номер телефона");
             return;
         }
-
-        // TODO: когда появится бэкенд, здесь будет запрос на отправку кода
 
         Bundle args = new Bundle();
         args.putString(CodeFragment.ARG_LOGIN, value);
@@ -73,6 +80,10 @@ public class LoginFragment extends Fragment {
 
         NavHostFragment.findNavController(this)
                 .navigate(R.id.action_login_to_code, args);
+    }
+
+    private String normalizePhone(String value) {
+        return value.replaceAll("[\\s()\\-]", "");
     }
 
     private void showStub() {
