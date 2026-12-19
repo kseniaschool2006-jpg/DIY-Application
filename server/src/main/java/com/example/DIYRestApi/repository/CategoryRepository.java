@@ -12,4 +12,6 @@ import java.util.Optional;
 public interface CategoryRepository extends JpaRepository<Category, Long> {
     @Query("SELECT DISTINCT c FROM Category c JOIN c.materials m")
     List<Category> findCategoriesWithMaterials();
+
+    Category findByName(String name);
 }

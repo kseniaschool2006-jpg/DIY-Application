@@ -136,7 +136,7 @@ public class User {
         this.phone = phone;
     }
 
-}
+
 
     public int getFollowersCount() {
         return followersCount;

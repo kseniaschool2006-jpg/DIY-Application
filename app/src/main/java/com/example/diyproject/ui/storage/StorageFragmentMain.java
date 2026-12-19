@@ -18,7 +18,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentStorageMainBinding;
 import com.example.diyproject.service.NetworkService;
-import com.example.diyproject.service.TestUserSession;
+import com.example.diyproject.service.SessionManager;
 import com.example.diyproject.service.classes.Category;
 import com.example.diyproject.service.classes.Material;
 import com.example.diyproject.ui.common.DeleteConfirmationBottomSheet;
@@ -89,7 +89,7 @@ public class StorageFragmentMain extends Fragment {
 
     private void fetchAllMaterialsFromDatabase() {
         NetworkService.getInstance().getApi()
-                .getUserMaterials(TestUserSession.getUserId())
+                .getUserMaterials(new SessionManager(requireContext()).getUserId())
                 .enqueue(new Callback<List<Material>>() {
                     @Override
                     public void onResponse(Call<List<Material>> call, Response<List<Material>> response) {
@@ -166,7 +166,7 @@ public class StorageFragmentMain extends Fragment {
 
     private void fetchUserMaterialsByCategory(Long categoryId) {
         NetworkService.getInstance().getApi()
-                .getUserMaterialsByCategory(TestUserSession.getUserId(), categoryId)
+                .getUserMaterialsByCategory(new SessionManager(requireContext()).getUserId(), categoryId)
                 .enqueue(new Callback<List<Material>>() {
                     @Override
                     public void onResponse(Call<List<Material>> call, Response<List<Material>> response) {
@@ -236,7 +236,7 @@ public class StorageFragmentMain extends Fragment {
         bottomSheet.setListener(() -> {
             if (item.getId() != null) {
                 NetworkService.getInstance().getApi()
-                        .removeMaterialFromUser(TestUserSession.getUserId(), item.getId())
+                        .removeMaterialFromUser(new SessionManager(requireContext()).getUserId(), item.getId())
                         .enqueue(new Callback<ResponseBody>() {
                             @Override
                             public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {

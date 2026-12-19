@@ -29,7 +29,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentNewMaterial1Binding;
 import com.example.diyproject.service.NetworkService;
-import com.example.diyproject.service.TestUserSession;
+import com.example.diyproject.service.SessionManager;
 import com.example.diyproject.service.classes.Material;
 import com.google.android.material.card.MaterialCardView;
 
@@ -180,7 +180,7 @@ public class NewMaterialFragment1 extends Fragment {
             public void onCardClick(Material item) {
                 if (item.getId() != null) {
                     NetworkService.getInstance().getApi()
-                            .addMaterialToUser(TestUserSession.getUserId(), item.getId())
+                            .addMaterialToUser(new SessionManager(requireContext()).getUserId(), item.getId())
                             .enqueue(new Callback<ResponseBody>() {
                                 @Override public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {}
                                 @Override public void onFailure(Call<ResponseBody> call, Throwable t) {}

@@ -30,7 +30,7 @@ import com.example.diyproject.R;
 import com.example.diyproject.databinding.DialogAddHashtagBinding;
 import com.example.diyproject.databinding.FragmentEditMaterialBinding;
 import com.example.diyproject.service.NetworkService;
-import com.example.diyproject.service.TestUserSession;
+import com.example.diyproject.service.SessionManager;
 import com.example.diyproject.service.classes.Category;
 import com.example.diyproject.service.classes.Hashtag;
 import com.example.diyproject.service.classes.Material;
@@ -410,7 +410,7 @@ public class EditMaterialFragment extends Fragment {
                     .enqueue(saveCallback);
         } else {
             NetworkService.getInstance().getApi()
-                    .createMaterialForUser(TestUserSession.getUserId(), materialForApi)
+                    .createMaterialForUser(new SessionManager(requireContext()).getUserId(), materialForApi)
                     .enqueue(saveCallback);
         }
     }

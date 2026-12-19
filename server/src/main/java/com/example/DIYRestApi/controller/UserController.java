@@ -75,7 +75,18 @@ public class UserController {
         if (material.getCategories() != null) {
             Set<Category> categories = new HashSet<>();
             for (Category cat : material.getCategories()) {
-                categoryRepository.findById(cat.getId()).ifPresent(categories::add);
+                if (cat != null) {
+                    if (cat.getId() != null) {
+                        categoryRepository.findById(cat.getId()).ifPresent(categories::add);
+                    } else if (cat.getName() != null && !cat.getName().trim().isEmpty()) {
+                        Category existing = categoryRepository.findByName(cat.getName().trim());
+                        if (existing != null) {
+                            categories.add(existing);
+                        } else {
+                            categories.add(categoryRepository.save(cat));
+                        }
+                    }
+                }
             }
             material.setCategories(categories);
         }
@@ -84,11 +95,13 @@ public class UserController {
         if (material.getHashtags() != null) {
             Set<Hashtag> hashtags = new HashSet<>();
             for (Hashtag tag : material.getHashtags()) {
-                Hashtag existing = hashtagRepository.findByName(tag.getName());
-                if (existing != null) {
-                    hashtags.add(existing);
-                } else {
-                    hashtags.add(hashtagRepository.save(tag));
+                if (tag != null && tag.getName() != null && !tag.getName().trim().isEmpty()) {
+                    Hashtag existing = hashtagRepository.findByName(tag.getName().trim());
+                    if (existing != null) {
+                        hashtags.add(existing);
+                    } else {
+                        hashtags.add(hashtagRepository.save(tag));
+                    }
                 }
             }
             material.setHashtags(hashtags);
@@ -152,7 +165,18 @@ public class UserController {
         if (instruction.getCategories() != null) {
             Set<Category> categories = new HashSet<>();
             for (Category cat : instruction.getCategories()) {
-                categoryRepository.findById(cat.getId()).ifPresent(categories::add);
+                if (cat != null) {
+                    if (cat.getId() != null) {
+                        categoryRepository.findById(cat.getId()).ifPresent(categories::add);
+                    } else if (cat.getName() != null && !cat.getName().trim().isEmpty()) {
+                        Category existing = categoryRepository.findByName(cat.getName().trim());
+                        if (existing != null) {
+                            categories.add(existing);
+                        } else {
+                            categories.add(categoryRepository.save(cat));
+                        }
+                    }
+                }
             }
             instruction.setCategories(categories);
         }
@@ -160,11 +184,13 @@ public class UserController {
         if (instruction.getHashtags() != null) {
             Set<Hashtag> hashtags = new HashSet<>();
             for (Hashtag tag : instruction.getHashtags()) {
-                Hashtag existing = hashtagRepository.findByName(tag.getName());
-                if (existing != null) {
-                    hashtags.add(existing);
-                } else {
-                    hashtags.add(hashtagRepository.save(tag));
+                if (tag != null && tag.getName() != null && !tag.getName().trim().isEmpty()) {
+                    Hashtag existing = hashtagRepository.findByName(tag.getName().trim());
+                    if (existing != null) {
+                        hashtags.add(existing);
+                    } else {
+                        hashtags.add(hashtagRepository.save(tag));
+                    }
                 }
             }
             instruction.setHashtags(hashtags);
@@ -173,7 +199,14 @@ public class UserController {
         if (instruction.getMaterials() != null) {
             Set<Material> materials = new HashSet<>();
             for (Material mat : instruction.getMaterials()) {
-                materialRepository.findById(mat.getId()).ifPresent(materials::add);
+                if (mat != null) {
+                    if (mat.getId() != null) {
+                        materialRepository.findById(mat.getId()).ifPresent(materials::add);
+                    } else {
+                        Material savedMat = materialRepository.save(mat);
+                        materials.add(savedMat);
+                    }
+                }
             }
             instruction.setMaterials(materials);
         }

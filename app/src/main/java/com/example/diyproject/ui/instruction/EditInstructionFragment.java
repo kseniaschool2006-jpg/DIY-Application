@@ -33,7 +33,7 @@ import com.example.diyproject.R;
 import com.example.diyproject.databinding.DialogAddHashtagBinding;
 import com.example.diyproject.databinding.FragmentEditInstructionBinding;
 import com.example.diyproject.service.NetworkService;
-import com.example.diyproject.service.TestUserSession;
+import com.example.diyproject.service.SessionManager;
 import com.example.diyproject.service.classes.Category;
 import com.example.diyproject.service.classes.Hashtag;
 import com.example.diyproject.service.classes.Instruction;
@@ -497,7 +497,7 @@ public class EditInstructionFragment extends Fragment {
         }
 
         NetworkService.getInstance().getApi()
-                .createInstructionForUser(TestUserSession.getUserId(), instruction)
+                .createInstructionForUser(new SessionManager(requireContext()).getUserId(), instruction)
                 .enqueue(new Callback<Instruction>() {
                     @Override
                     public void onResponse(Call<Instruction> call, Response<Instruction> response) {
