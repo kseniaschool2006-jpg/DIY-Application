@@ -5,6 +5,7 @@ import com.example.DIYRestApi.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
@@ -31,17 +32,25 @@ public class UserController {
     @Autowired
     private HashtagRepository hashtagRepository;
 
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
+
 
 
     @GetMapping("/by-username/{username}")
-    public ResponseEntity<?> getUserByUsername(@PathVariable String username) {
+    public ResponseEntity<?> getUserByUsername(@PathVariable String username,   @RequestParam(required = false) Long viewerId) {
         User user = userRepository.findByUsername(username);
         if (user == null) {
             return ResponseEntity.notFound().build();
         }
 
+        if (viewerId != null) {
+            user.setSubscribed(subscriptionRepository.isSubscribed(viewerId, user.getId()));
+        }
+
         return ResponseEntity.ok(user);
     }
+
 
 
     @GetMapping("/{userId}/materials")
@@ -210,6 +219,7 @@ public class UserController {
         }
         return ResponseEntity.ok(materialRepository.findByUserIdAndCategoryId(userId, categoryId));
     }
+
 
     // Anastasiya
 

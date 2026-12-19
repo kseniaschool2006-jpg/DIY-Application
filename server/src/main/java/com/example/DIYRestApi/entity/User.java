@@ -12,14 +12,15 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String displayName;
+    @Column(nullable = false, unique = true)
+    private String username; // логин
 
+    private String displayName; // отображаемое имя
     private String password;
     private String description;
-    private String photoUri;
-
-    @Column(unique = true)
-    private String username;
+    private String photoUri; // фото пользователя
+    private int followersCount;
+    private int followingCount;
 
     @Column(unique = true)
     private String email;
@@ -43,6 +44,9 @@ public class User {
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "instruction_id"))
     private Set<Instruction> instructions = new HashSet<>();
+
+    @Transient
+    private boolean subscribed;
 
     public Long getId() {
         return id;
@@ -133,3 +137,29 @@ public class User {
     }
 
 }
+
+    public int getFollowersCount() {
+        return followersCount;
+    }
+
+    public void setFollowersCount(int followersCount) {
+        this.followersCount = followersCount;
+    }
+
+    public int getFollowingCount() {
+        return followingCount;
+    }
+
+    public void setFollowingCount(int followingCount) {
+        this.followingCount = followingCount;
+    }
+
+    public boolean isSubscribed() {
+        return subscribed;
+    }
+
+    public void setSubscribed(boolean subscribed) {
+        this.subscribed = subscribed;
+    }
+}
+

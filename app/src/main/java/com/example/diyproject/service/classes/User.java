@@ -14,6 +14,9 @@ public class User implements Serializable {
     private List<Instruction> instructions;
     private String email;
     private String phone;
+    private int followersCount;
+    private int followingCount;
+    private boolean subscribed;
 
     public User() {}
 
@@ -46,4 +49,13 @@ public class User implements Serializable {
 
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
+
+    public int getFollowersCount() { return followersCount; }
+    public void setFollowersCount(int followersCount) { this.followersCount = followersCount; }
+
+    public int getFollowingCount() { return followingCount; }
+    public void setFollowingCount(int followingCount) { this.followingCount = followingCount; }
+
+    public boolean isSubscribed() { return subscribed; }
+    public void setSubscribed(boolean subscribed) { this.subscribed = subscribed; }
 }
