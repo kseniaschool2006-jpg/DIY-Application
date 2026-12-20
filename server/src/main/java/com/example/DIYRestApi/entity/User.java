@@ -29,6 +29,7 @@ public class User {
     private String phone;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
     private Set<Album> albums = new HashSet<>();
 
 
@@ -36,6 +37,7 @@ public class User {
     @JoinTable(name = "user_materials",
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "material_id"))
+    @OrderBy("id ASC")
     private Set<Material> materials = new HashSet<>();
 
 
@@ -43,6 +45,7 @@ public class User {
     @JoinTable(name = "user_instructions",
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "instruction_id"))
+    @OrderBy("id ASC")
     private Set<Instruction> instructions = new HashSet<>();
 
     @Transient

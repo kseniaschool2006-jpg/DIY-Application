@@ -23,6 +23,7 @@ public class Instruction {
     @JoinTable(name = "instruction_categories",
             joinColumns = @JoinColumn(name = "instruction_id"),
             inverseJoinColumns = @JoinColumn(name = "category_id"))
+    @OrderBy("id ASC")
     private Set<Category> categories = new HashSet<>();
 
 
@@ -30,6 +31,7 @@ public class Instruction {
     @JoinTable(name = "instruction_hashtags",
             joinColumns = @JoinColumn(name = "instruction_id"),
             inverseJoinColumns = @JoinColumn(name = "hashtag_id"))
+    @OrderBy("id ASC")
     private Set<Hashtag> hashtags = new HashSet<>();
 
 
@@ -37,6 +39,7 @@ public class Instruction {
     @JoinTable(name = "instruction_materials",
             joinColumns = @JoinColumn(name = "instruction_id"),
             inverseJoinColumns = @JoinColumn(name = "material_id"))
+    @OrderBy("id ASC")
     private Set<Material> materials = new HashSet<>();
 
     private Boolean commentsDisabled = false;
@@ -46,16 +49,19 @@ public class Instruction {
 
     @OneToMany(mappedBy = "instruction", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
+    @OrderBy("stepNumber ASC, id ASC")
     private Set<InstructionStep> steps = new HashSet<>();
 
 
     @ManyToMany(mappedBy = "instructions")
     @JsonIgnore
+    @OrderBy("id ASC")
     private Set<User> users = new HashSet<>();
 
     // Обратная связь с альбомами - СКРЫТА (если есть)
     @ManyToMany(mappedBy = "instructions")
     @JsonIgnore
+    @OrderBy("id ASC")
     private Set<Album> albums = new HashSet<>();
 
     @Transient

@@ -17,7 +17,7 @@ public class HashtagController {
 
     @GetMapping
     public List<Hashtag> getAll() {
-        return repository.findAll();
+        return repository.findAllByOrderByIdAsc();
     }
 
     @PostMapping
