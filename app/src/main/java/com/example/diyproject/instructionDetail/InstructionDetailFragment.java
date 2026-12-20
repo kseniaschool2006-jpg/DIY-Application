@@ -24,6 +24,7 @@ import com.example.diyproject.service.classes.Hashtag;
 import com.example.diyproject.service.classes.Instruction;
 import com.example.diyproject.service.classes.InstructionStep;
 import com.example.diyproject.service.classes.Material;
+import com.example.diyproject.ui.common.SaveToAlbumBottomSheet;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -78,7 +79,16 @@ public class InstructionDetailFragment extends Fragment {
     private void setupClicks() {
         binding.btnBack.setOnClickListener(v -> NavHostFragment.findNavController(this).navigateUp());
         binding.btnLike.setOnClickListener(v -> v.setSelected(!v.isSelected()));
-        binding.btnBookmark.setOnClickListener(v -> v.setSelected(!v.isSelected()));
+        binding.btnBookmark.setOnClickListener(v -> {
+            long instructionId = getArguments() != null ? getArguments().getLong(ARG_INSTRUCTION_ID, -1L) : -1L;
+            if (instructionId != -1L) {
+                SaveToAlbumBottomSheet bottomSheet = SaveToAlbumBottomSheet.newInstance(instructionId);
+                bottomSheet.setListener(album -> binding.btnBookmark.setSelected(true));
+                bottomSheet.show(getParentFragmentManager(), "SaveToAlbumBottomSheet");
+            } else {
+                v.setSelected(!v.isSelected());
+            }
+        });
         binding.boxAuthor.setOnClickListener(v -> openAuthorProfile(authorId, authorName));
     }
 

@@ -140,4 +140,23 @@ public interface JSONPlaceHolderApi {
     // Поиск
     @GET("/api/instructions/search")
     Call<List<Instruction>> searchInstructions(@Query("query") String query);
+
+    // АЛЬБОМЫ
+    @GET("/api/albums/user/{userId}")
+    Call<List<Album>> getUserAlbums(@Path("userId") Long userId);
+
+    @POST("/api/albums/user/{userId}")
+    Call<Album> createAlbum(@Path("userId") Long userId, @Body Album album);
+
+    @POST("/api/albums/{albumId}/instructions/{instructionId}")
+    Call<ResponseBody> addInstructionToAlbum(@Path("albumId") Long albumId, @Path("instructionId") Long instructionId);
+
+    @DELETE("/api/albums/{albumId}/instructions/{instructionId}")
+    Call<ResponseBody> removeInstructionFromAlbum(@Path("albumId") Long albumId, @Path("instructionId") Long instructionId);
+
+    @GET("/api/albums/{albumId}/instructions")
+    Call<List<Instruction>> getAlbumInstructions(@Path("albumId") Long albumId);
+
+    @DELETE("/api/albums/{id}")
+    Call<ResponseBody> deleteAlbum(@Path("id") Long id);
 }

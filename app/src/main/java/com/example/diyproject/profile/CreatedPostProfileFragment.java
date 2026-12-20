@@ -79,7 +79,10 @@ public class CreatedPostProfileFragment extends Fragment {
             userId = 1L;
         }
 
-        NetworkService.getInstance().getApi().getUserInstructions(userId).enqueue(new Callback<List<Instruction>>() {
+        NetworkService.getInstance()
+                .getApi()
+                .getUserInstructions(userId)
+                .enqueue(new Callback<List<Instruction>>() {
             @Override
             public void onResponse(@NonNull Call<List<Instruction>> call, @NonNull Response<List<Instruction>> response) {
                 if (!isAdded() || binding == null) return;
@@ -92,7 +95,7 @@ public class CreatedPostProfileFragment extends Fragment {
                                 instruction.getImageUri()
                         ));
                     }
-                    postList.sort(Comparator.comparingLong(PostItemProfile::getId));
+
                 }
                 adapter.notifyDataSetChanged();
             }

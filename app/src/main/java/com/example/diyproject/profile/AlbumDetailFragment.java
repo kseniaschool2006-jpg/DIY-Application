@@ -3,6 +3,8 @@ package com.example.diyproject.profile;
 import android.content.Intent;
 import android.os.Bundle;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 import androidx.navigation.fragment.NavHostFragment;
@@ -11,14 +13,21 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentAlbumDetailBinding;
 import com.example.diyproject.instructionDetail.InstructionDetailFragment;
 import com.example.diyproject.model.AlbumInstructionItem;
+import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.classes.Instruction;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class AlbumDetailFragment extends Fragment {
 
@@ -28,33 +37,18 @@ public class AlbumDetailFragment extends Fragment {
 
     private FragmentAlbumDetailBinding binding;
 
-    private int albumId;
-    private String albumTitle;
-    private int albumCount;
+    private long albumId = -1L;
+    private String albumTitle = "Альбом";
+    private int albumCount = 0;
 
-    public static AlbumDetailFragment newInstance(int albumId, String title, int count) {
-        AlbumDetailFragment fragment = new AlbumDetailFragment();
-        Bundle args = new Bundle();
-        args.putInt(ARG_ALBUM_ID, albumId);
-        args.putString(ARG_ALBUM_TITLE, title);
-        args.putInt(ARG_ALBUM_COUNT, count);
-        fragment.setArguments(args);
-        return fragment;
-    }
+    private final List<AlbumInstructionItem> albumInstructions = new ArrayList<>();
+    private AlbumInstructionsAdapter adapter;
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
-
-
-
         binding = FragmentAlbumDetailBinding.inflate(inflater, container, false);
         return binding.getRoot();
-
-
-
-
     }
 
     @Override
@@ -62,7 +56,7 @@ public class AlbumDetailFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         if (getArguments() != null) {
-            albumId = getArguments().getInt(ARG_ALBUM_ID);
+            albumId = getArguments().getLong(ARG_ALBUM_ID, -1L);
             albumTitle = getArguments().getString(ARG_ALBUM_TITLE, "Альбом");
             albumCount = getArguments().getInt(ARG_ALBUM_COUNT, 0);
         }
@@ -87,16 +81,7 @@ public class AlbumDetailFragment extends Fragment {
         int spacingInPx = Math.round(spacingInDp * getResources().getDisplayMetrics().density);
         binding.rvAlbumInstructions.addItemDecoration(new GridSpacingItemDecoration(2, spacingInPx, false));
 
-
-        List<AlbumInstructionItem> mockItems = new ArrayList<>();
-        mockItems.add(new AlbumInstructionItem(1, "Брелок на ключи", R.drawable.album_image1));
-        mockItems.add(new AlbumInstructionItem(2, "Брелок на ключи", R.drawable.album_image1));
-        mockItems.add(new AlbumInstructionItem(3, "Брелок на ключи", R.drawable.album_image1));
-        mockItems.add(new AlbumInstructionItem(4, "Брелок на ключи", R.drawable.album_image1));
-        mockItems.add(new AlbumInstructionItem(5, "Брелок на ключи", R.drawable.album_image1));
-        mockItems.add(new AlbumInstructionItem(6, "Брелок на ключи", R.drawable.album_image1));
-
-        AlbumInstructionsAdapter adapter = new AlbumInstructionsAdapter(mockItems, item -> {
+        adapter = new AlbumInstructionsAdapter(albumInstructions, item -> {
             Bundle args = new Bundle();
             args.putLong(InstructionDetailFragment.ARG_INSTRUCTION_ID, item.id);
             NavHostFragment.findNavController(this)
@@ -104,6 +89,39 @@ public class AlbumDetailFragment extends Fragment {
         });
 
         binding.rvAlbumInstructions.setAdapter(adapter);
+
+        loadAlbumInstructions();
+    }
+
+    private void loadAlbumInstructions() {
+        if (albumId == -1L) return;
+
+        NetworkService.getInstance().getApi().getAlbumInstructions(albumId).enqueue(new Callback<List<Instruction>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<Instruction>> call, @NonNull Response<List<Instruction>> response) {
+                if (!isAdded() || binding == null) return;
+                albumInstructions.clear();
+
+                if (response.isSuccessful() && response.body() != null) {
+                    List<Instruction> list = response.body();
+                    for (Instruction inst : list) {
+                        albumInstructions.add(new AlbumInstructionItem(
+                                inst.getId() != null ? inst.getId() : 0L,
+                                inst.getTitle() != null ? inst.getTitle() : "",
+                                inst.getImageUri()
+                        ));
+                    }
+                    binding.tvInstructionsCount.setText(albumInstructions.size() + " инструкций");
+                }
+                adapter.notifyDataSetChanged();
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<Instruction>> call, @NonNull Throwable t) {
+                if (!isAdded() || binding == null) return;
+                Toast.makeText(requireContext(), "Не удалось загрузить инструкции альбома", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     @Override
