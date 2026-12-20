@@ -24,7 +24,7 @@ import com.example.diyproject.service.classes.Hashtag;
 import com.example.diyproject.service.classes.Instruction;
 import com.example.diyproject.service.classes.InstructionStep;
 import com.example.diyproject.service.classes.Material;
-import com.example.diyproject.ui.common.SaveToAlbumBottomSheet;
+import com.example.diyproject.profile.SaveToAlbumBottomSheet;
 
 import java.util.ArrayList;
 import java.util.List;
