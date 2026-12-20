@@ -221,6 +221,11 @@
             android:name="user_id"
             android:defaultValue="-1L"
             app:argType="long" />
+        <argument
+            android:name="author_name"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
     </fragment>
     <fragment
         android:id="@+id/instructionDetailFragment"

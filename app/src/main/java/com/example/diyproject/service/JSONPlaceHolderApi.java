@@ -97,6 +97,9 @@ public interface JSONPlaceHolderApi {
     @GET("/api/users/{id}")
     Call<User> getUserById(@Path("id") Long id);
 
+    @GET("/api/users/{id}")
+    Call<User> getUserById(@Path("id") Long id, @Query("viewerId") Long viewerId);
+
     @PUT("/api/users/{id}")
     Call<User> updateUser(@Path("id") Long id, @Body User user);
 
@@ -159,4 +162,14 @@ public interface JSONPlaceHolderApi {
 
     @DELETE("/api/albums/{id}")
     Call<ResponseBody> deleteAlbum(@Path("id") Long id);
+
+    // ПОДПИСКИ
+    @POST("/api/subscriptions/{followerId}/follow/{followingId}")
+    Call<ResponseBody> followUser(@Path("followerId") Long followerId, @Path("followingId") Long followingId);
+
+    @DELETE("/api/subscriptions/{followerId}/follow/{followingId}")
+    Call<ResponseBody> unfollowUser(@Path("followerId") Long followerId, @Path("followingId") Long followingId);
+
+    @GET("/api/subscriptions/{followerId}/is-subscribed/{followingId}")
+    Call<Boolean> isSubscribed(@Path("followerId") Long followerId, @Path("followingId") Long followingId);
 }

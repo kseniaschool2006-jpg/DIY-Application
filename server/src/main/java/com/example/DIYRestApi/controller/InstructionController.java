@@ -80,11 +80,11 @@ public class InstructionController {
 
     //Anastasiya
 
+    @Transactional(readOnly = true)
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable Long id) {
         return instructionRepository.findById(id)
                 .map(instruction -> {
-
                     if (instruction.getUsers() != null && !instruction.getUsers().isEmpty()) {
                         User author = instruction.getUsers().iterator().next();
                         instruction.setAuthorId(author.getId());

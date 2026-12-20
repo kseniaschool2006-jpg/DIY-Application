@@ -52,9 +52,14 @@ public class UserController {
     }
 
     @GetMapping("/{userId}")
-    public ResponseEntity<?> getUserById(@PathVariable Long userId) {
+    public ResponseEntity<?> getUserById(@PathVariable Long userId, @RequestParam(required = false) Long viewerId) {
         return userRepository.findById(userId)
-                .map(ResponseEntity::ok)
+                .map(user -> {
+                    if (viewerId != null) {
+                        user.setSubscribed(subscriptionRepository.isSubscribed(viewerId, user.getId()));
+                    }
+                    return ResponseEntity.ok(user);
+                })
                 .orElse(ResponseEntity.notFound().build());
     }
 

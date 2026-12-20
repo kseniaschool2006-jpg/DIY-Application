@@ -27,8 +27,6 @@ import com.example.diyproject.service.classes.Material;
 import com.example.diyproject.ui.common.SaveToAlbumBottomSheet;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 import retrofit2.Call;
@@ -72,7 +70,8 @@ public class InstructionDetailFragment extends Fragment {
         if (instructionId != -1L) {
             loadInstructionFromDatabase(instructionId);
         } else {
-            loadSampleFrogInstruction(instructionId);
+            Toast.makeText(requireContext(), "Инструкция не найдена", Toast.LENGTH_SHORT).show();
+            NavHostFragment.findNavController(this).navigateUp();
         }
     }
 
@@ -119,14 +118,14 @@ public class InstructionDetailFragment extends Fragment {
                     Instruction inst = response.body();
                     bindInstructionData(inst);
                 } else {
-                    loadSampleFrogInstruction(instructionId);
+                    Toast.makeText(requireContext(), "Не удалось загрузить инструкцию", Toast.LENGTH_SHORT).show();
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<Instruction> call, @NonNull Throwable t) {
                 if (!isAdded() || binding == null) return;
-                loadSampleFrogInstruction(instructionId);
+                Toast.makeText(requireContext(), "Ошибка сети при загрузке инструкции", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -204,54 +203,6 @@ public class InstructionDetailFragment extends Fragment {
             }
         }
         bindSteps(stepItems);
-    }
-
-    private void loadSampleFrogInstruction(long instructionId) {
-        String drawableSchemeUri = Uri.parse("android.resource://" + requireContext().getPackageName() + "/" + R.drawable.post_image).toString();
-        String avatarUri = Uri.parse("android.resource://" + requireContext().getPackageName() + "/" + R.drawable.profile_img).toString();
-
-        long sampleAuthorId = 101L;
-        String sampleAuthorName = "rukodelniza25";
-        bindHeader(
-                sampleAuthorId,
-                sampleAuthorName,
-                avatarUri,
-                drawableSchemeUri,
-                "Брелок лягушка",
-                "Этот милый брелок в виде лягушки идеально подойдет как подвеска на ключи, сумку или рюкзак",
-                "30 мин",
-                "Брелок крючком"
-        );
-
-        bindHashtags(Arrays.asList("Брелок", "Вязаниекрючком", "Нитки", "Рукоделие", "Дляновыичков"));
-
-        bindMaterials(Arrays.asList(
-                new Material("Зеленые нитки", true),
-                new Material("Крючок 2,5 мм или 3 мм", false),
-                new Material("Пластиковые глазки", true),
-                new Material("Кольцо для брелока", false)
-        ));
-
-        List<InstructionStepItem> steps = Arrays.asList(
-                new InstructionStepItem(
-                        1,
-                        "Подготавливаем материалы",
-                        "Нам понадобятся нитки для вязания, крючок 2,5 мм или 3 мм, глазки и наполнитель.",
-                        Collections.singletonList(
-                                new StepMediaItem(drawableSchemeUri, StepMediaItem.TYPE_IMAGE, 0)
-                        )
-                ),
-                new InstructionStepItem(
-                        2,
-                        "Вяжем туловище",
-                        "Набираем кольцо амигуруми из 6 столбиков без накида и равномерно прибавляем петли в каждом ряду.",
-                        Arrays.asList(
-                                new StepMediaItem(drawableSchemeUri, StepMediaItem.TYPE_IMAGE, 0),
-                                new StepMediaItem(drawableSchemeUri, StepMediaItem.TYPE_VIDEO, 24)
-                        )
-                )
-        );
-        bindSteps(steps);
     }
 
     public void bindHeader(long authorId,
@@ -341,7 +292,7 @@ public class InstructionDetailFragment extends Fragment {
         args.putString(ARG_AUTHOR_NAME, targetAuthorName);
 
         NavHostFragment.findNavController(this)
-                .navigate(R.id.action_instructionDetailFragment_to_userAccountFragment);
+                .navigate(R.id.action_instructionDetailFragment_to_userAccountFragment, args);
     }
 
     @Override
