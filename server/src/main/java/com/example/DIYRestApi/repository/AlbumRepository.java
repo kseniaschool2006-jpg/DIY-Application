@@ -9,7 +9,7 @@ import java.util.Optional;
 
 public interface AlbumRepository extends JpaRepository<Album, Long> {
 
-    List<Album> findByUser(User user);
-    List<Album> findAlbumByUserId(Long userId);
+    List<Album> findByUserOrderByIdAsc(User user);
+    List<Album> findAlbumByUserIdOrderByIdAsc(Long userId);
     Optional<Album> findByIdAndUserId(Long id, Long userId);
 }

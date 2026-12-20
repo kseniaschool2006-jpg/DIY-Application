@@ -1,19 +1,29 @@
 package com.example.diyproject.model;
 
 public class PostItemProfile {
-    public int id;
+    public long id;
     public int imageResId;
+    public String imageUri;
 
-    public PostItemProfile(int id, int imageResId) {
+    public PostItemProfile(long id, int imageResId) {
         this.id = id;
         this.imageResId = imageResId;
     }
 
-    public int getId() {
+    public PostItemProfile(long id, String imageUri) {
+        this.id = id;
+        this.imageUri = imageUri;
+    }
+
+    public long getId() {
         return id;
     }
 
     public int getImageResId() {
         return imageResId;
+    }
+
+    public String getImageUri() {
+        return imageUri;
     }
 }

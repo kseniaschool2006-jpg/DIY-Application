@@ -62,8 +62,20 @@ public interface JSONPlaceHolderApi {
 
 
     //ИНСТРУКЦИИ
+    @GET("/api/instructions")
+    Call<List<Instruction>> getAllInstructions();
+
+    @GET("/api/instructions/{id}")
+    Call<Instruction> getInstructionById(@Path("id") Long id);
+
     @POST("/api/instructions")
     Call<Instruction> createInstruction(@Body Instruction instruction);
+
+    @PUT("/api/instructions/{id}")
+    Call<Instruction> updateInstruction(@Path("id") Long id, @Body Instruction instruction);
+
+    @DELETE("/api/instructions/{id}")
+    Call<ResponseBody> deleteInstruction(@Path("id") Long id);
 
 
 
@@ -82,6 +94,15 @@ public interface JSONPlaceHolderApi {
 
 
     //ПОЛЬЗОВАТЕЛЬ
+    @GET("/api/users/{id}")
+    Call<User> getUserById(@Path("id") Long id);
+
+    @GET("/api/users/{id}")
+    Call<User> getUserById(@Path("id") Long id, @Query("viewerId") Long viewerId);
+
+    @PUT("/api/users/{id}")
+    Call<User> updateUser(@Path("id") Long id, @Body User user);
+
     @GET("/api/users/by-username/{username}")
     Call<User> getUserByUsername(@Path("username") String username);
 
@@ -119,9 +140,6 @@ public interface JSONPlaceHolderApi {
     @DELETE("/api/users/{userId}/instructions/{instructionId}")
     Call<ResponseBody> removeInstructionFromUser(@Path("userId") Long userId, @Path("instructionId") Long instructionId);
 
-    @GET("/api/instructions")
-    Call<List<Instruction>> getAllInstructions();
-
     // Авторизация
     @POST("/api/users/login")
     Call<User> login(@Body Map<String, String> body);
@@ -129,4 +147,33 @@ public interface JSONPlaceHolderApi {
     // Поиск
     @GET("/api/instructions/search")
     Call<List<Instruction>> searchInstructions(@Query("query") String query);
+
+    // АЛЬБОМЫ
+    @GET("/api/albums/user/{userId}")
+    Call<List<Album>> getUserAlbums(@Path("userId") Long userId);
+
+    @POST("/api/albums/user/{userId}")
+    Call<Album> createAlbum(@Path("userId") Long userId, @Body Album album);
+
+    @POST("/api/albums/{albumId}/instructions/{instructionId}")
+    Call<ResponseBody> addInstructionToAlbum(@Path("albumId") Long albumId, @Path("instructionId") Long instructionId);
+
+    @DELETE("/api/albums/{albumId}/instructions/{instructionId}")
+    Call<ResponseBody> removeInstructionFromAlbum(@Path("albumId") Long albumId, @Path("instructionId") Long instructionId);
+
+    @GET("/api/albums/{albumId}/instructions")
+    Call<List<Instruction>> getAlbumInstructions(@Path("albumId") Long albumId);
+
+    @DELETE("/api/albums/{id}")
+    Call<ResponseBody> deleteAlbum(@Path("id") Long id);
+
+    // ПОДПИСКИ
+    @POST("/api/subscriptions/{followerId}/follow/{followingId}")
+    Call<ResponseBody> followUser(@Path("followerId") Long followerId, @Path("followingId") Long followingId);
+
+    @DELETE("/api/subscriptions/{followerId}/follow/{followingId}")
+    Call<ResponseBody> unfollowUser(@Path("followerId") Long followerId, @Path("followingId") Long followingId);
+
+    @GET("/api/subscriptions/{followerId}/is-subscribed/{followingId}")
+    Call<Boolean> isSubscribed(@Path("followerId") Long followerId, @Path("followingId") Long followingId);
 }

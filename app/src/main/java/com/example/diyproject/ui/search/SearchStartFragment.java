@@ -57,7 +57,6 @@ public class SearchStartFragment extends Fragment {
         list.add(new SearchIdea("Освещение", R.drawable.instruction_2));
         list.add(new SearchIdea("Посуда", R.drawable.instruction_5));
         list.add(new SearchIdea("Закладки", R.drawable.instruction_7));
-        list.add(new SearchIdea("Открытки", R.drawable.instruction_10));
         list.add(new SearchIdea("Бумага", R.drawable.instruction_6));
         list.add(new SearchIdea("Minecraft", R.drawable.instruction_4));
         return list;

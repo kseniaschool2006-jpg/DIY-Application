@@ -71,7 +71,7 @@ public class InstructionController {
 
     @GetMapping
     public List<Instruction> getAll() {
-        return instructionRepository.findAll();
+        return instructionRepository.findAllByOrderByIdAsc();
     }
     @GetMapping("/search")
     public List<Instruction> search(@RequestParam("query") String query) {
@@ -80,10 +80,21 @@ public class InstructionController {
 
     //Anastasiya
 
+    @Transactional(readOnly = true)
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable Long id) {
         return instructionRepository.findById(id)
-                .map(ResponseEntity::ok)
+                .map(instruction -> {
+                    if (instruction.getUsers() != null && !instruction.getUsers().isEmpty()) {
+                        User author = instruction.getUsers().iterator().next();
+                        instruction.setAuthorId(author.getId());
+                        instruction.setAuthorName(author.getDisplayName() != null
+                                ? author.getDisplayName()
+                                : author.getUsername());
+                        instruction.setAuthorPhotoUri(author.getPhotoUri());
+                    }
+                    return ResponseEntity.ok(instruction);
+                })
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -165,12 +176,33 @@ public class InstructionController {
         }).orElse(ResponseEntity.notFound().build());
     }
 
+    @Transactional
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable Long id) {
-        if (!instructionRepository.existsById(id)) {
+        System.out.println("DeleteInstruction: server delete id=" + id);
+
+        Instruction instruction = instructionRepository.findById(id).orElse(null);
+        if (instruction == null) {
             return ResponseEntity.notFound().build();
         }
-        instructionRepository.deleteById(id);
+
+        for (User user : new HashSet<>(instruction.getUsers())) {
+            user.getInstructions().remove(instruction);
+        }
+
+        for (Album album : new HashSet<>(instruction.getAlbums())) {
+            album.getInstructions().remove(instruction);
+        }
+
+        instruction.getCategories().clear();
+        instruction.getHashtags().clear();
+        instruction.getMaterials().clear();
+
+        instruction.getSteps().clear();
+
+        instructionRepository.save(instruction);
+        instructionRepository.delete(instruction);
+
         return ResponseEntity.ok().build();
     }
 }

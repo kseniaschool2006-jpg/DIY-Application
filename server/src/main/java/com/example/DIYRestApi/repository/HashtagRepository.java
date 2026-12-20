@@ -14,4 +14,5 @@ public interface HashtagRepository extends JpaRepository<Hashtag, Long> {
 
     List<Hashtag> findAllByOrderByNameAsc();
 
+    List<Hashtag> findAllByOrderByIdAsc();
 }

@@ -3,8 +3,11 @@ package com.example.diyproject.profile;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
+import com.example.diyproject.R;
 import com.example.diyproject.databinding.ItemUserCreatedPhotoBinding;
 import com.example.diyproject.model.PostItemProfile;
 
@@ -35,7 +38,19 @@ public class UserCreatedAdapter extends RecyclerView.Adapter<UserCreatedAdapter.
     @Override
     public void onBindViewHolder( ViewHolder holder, int position) {
         PostItemProfile item = items.get(position);
-        holder.binding.ivItemPhoto.setImageResource(item.getImageResId());
+
+        if (item.getImageUri() != null && !item.getImageUri().trim().isEmpty()) {
+            Glide.with(holder.binding.ivItemPhoto.getContext())
+                    .load(item.getImageUri())
+                    .placeholder(R.drawable.post_image)
+                    .error(R.drawable.post_image)
+                    .centerCrop()
+                    .into(holder.binding.ivItemPhoto);
+        } else if (item.getImageResId() != 0) {
+            holder.binding.ivItemPhoto.setImageResource(item.getImageResId());
+        } else {
+            holder.binding.ivItemPhoto.setImageResource(R.drawable.post_image);
+        }
 
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
@@ -57,6 +72,4 @@ public class UserCreatedAdapter extends RecyclerView.Adapter<UserCreatedAdapter.
             this.binding = binding;
         }
     }
-
-
 }

@@ -30,6 +30,7 @@ public class Material {
             joinColumns = @JoinColumn(name = "material_id"),
             inverseJoinColumns = @JoinColumn(name = "category_id")
     )
+    @OrderBy("id ASC")
     private Set<Category> categories = new HashSet<>();
 
 
@@ -39,15 +40,18 @@ public class Material {
             joinColumns = @JoinColumn(name = "material_id"),
             inverseJoinColumns = @JoinColumn(name = "hashtag_id")
     )
+    @OrderBy("id ASC")
     private Set<Hashtag> hashtags = new HashSet<>();
 
     @ManyToMany(mappedBy = "materials")
     @JsonIgnore
+    @OrderBy("id ASC")
     private Set<User> users = new HashSet<>();
 
 
     @ManyToMany(mappedBy = "materials")
     @JsonIgnore
+    @OrderBy("id ASC")
     private Set<Instruction> instructions = new HashSet<>();
 
     public Long getId() { return id; }

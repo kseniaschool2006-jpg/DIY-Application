@@ -1,12 +1,14 @@
 package com.example.diyproject.profile;
 
-import android.app.AlertDialog;
+
 import android.net.Uri;
 import android.os.Bundle;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -22,17 +24,27 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.Toast;
 
+import com.bumptech.glide.Glide;
 import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentEditProfileBinding;
+import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.SessionManager;
+import com.example.diyproject.service.classes.User;
+import com.example.diyproject.ui.common.SelectPhotoSourceBottomSheet;
 
 import java.io.File;
 
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class EditProfileFragment extends Fragment {
 
     private FragmentEditProfileBinding binding;
     private Uri cameraImageUri;
     private Uri selectedAvatarUri;
+    private String existingPhotoUri;
+    private long userId;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickMediaLauncher =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
@@ -42,7 +54,6 @@ public class EditProfileFragment extends Fragment {
                 }
             });
 
-
     private final ActivityResultLauncher<Uri> takePhotoLauncher =
             registerForActivityResult(new ActivityResultContracts.TakePicture(), success -> {
                 if (Boolean.TRUE.equals(success) && cameraImageUri != null) {
@@ -51,42 +62,117 @@ public class EditProfileFragment extends Fragment {
                 }
             });
 
-
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
         binding = FragmentEditProfileBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
 
     @Override
-    public void onViewCreated( View view,  Bundle savedInstanceState) {
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        SessionManager sessionManager = new SessionManager(requireContext());
+        userId = sessionManager.getUserId();
+        if (userId == -1L) {
+            userId = 1L;
+        }
 
         setupKeyboardInsets();
 
         binding.topbarClose.btnClose.setOnClickListener(v ->
-                        Navigation.findNavController(requireActivity(), R.id.nav_host_fragment).navigateUp()
-                );
+                Navigation.findNavController(requireActivity(), R.id.nav_host_fragment).navigateUp()
+        );
 
         binding.topbarClose.btnSaveProfile.setEnabled(false);
         binding.topbarClose.btnSaveProfile.setAlpha(0.5f);
 
-        binding.topbarClose.btnSaveProfile.setOnClickListener(v -> {
-            String name = binding.etName.getText().toString().trim();
-            String username = binding.etUsername.getText().toString().trim();
-            String about = binding.etAbout.getText().toString().trim();
-            String website = binding.etWebsite.getText().toString().trim();
-
-            // TODO: Сохранить данные профиля и выбранный selectedAvatarUri в БД
-            Toast.makeText(requireContext(), "Профиль обновлен", Toast.LENGTH_SHORT).show();
-            Navigation.findNavController(requireActivity(), R.id.nav_host_fragment).navigateUp();
-        });
+        binding.topbarClose.btnSaveProfile.setOnClickListener(v -> saveProfileChanges());
 
         setupRequiredFieldsWatcher();
         setupAvatarPicker();
         setupScrollOnFocus();
+        loadExistingUserData();
+    }
+
+    private void loadExistingUserData() {
+        NetworkService.getInstance()
+                .getApi()
+                .getUserById(userId)
+                .enqueue(new Callback<User>() {
+            @Override
+            public void onResponse(@NonNull Call<User> call, @NonNull Response<User> response) {
+                if (!isAdded() || binding == null) return;
+                if (response.isSuccessful() && response.body() != null) {
+                    User user = response.body();
+                    if (user.getDisplayName() != null) {
+                        binding.etName.setText(user.getDisplayName());
+                    }
+                    if (user.getUsername() != null) {
+                        binding.etUsername.setText(user.getUsername());
+                    }
+                    if (user.getDescription() != null) {
+                        binding.etAbout.setText(user.getDescription());
+                    }
+                    existingPhotoUri = user.getPhotoUri();
+                    if (existingPhotoUri != null && !existingPhotoUri.trim().isEmpty()) {
+                        binding.ivAvatar.setPadding(0, 0, 0, 0);
+                        binding.ivAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        Glide.with(EditProfileFragment.this)
+                                .load(existingPhotoUri)
+                                .placeholder(R.drawable.profile_img)
+                                .error(R.drawable.profile_img)
+                                .into(binding.ivAvatar);
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<User> call, @NonNull Throwable t) {
+                Toast.makeText(requireContext(), "Ошибка сети при загрузке", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void saveProfileChanges() {
+        String name = binding.etName.getText().toString().trim();
+        String username = binding.etUsername.getText().toString().trim();
+        String about = binding.etAbout.getText().toString().trim();
+
+        User updated = new User();
+        updated.setDisplayName(name);
+        updated.setUsername(username);
+        updated.setDescription(about);
+
+        if (selectedAvatarUri != null) {
+            updated.setPhotoUri(selectedAvatarUri.toString());
+        } else if (existingPhotoUri != null) {
+            updated.setPhotoUri(existingPhotoUri);
+        }
+
+        binding.topbarClose.btnSaveProfile.setEnabled(false);
+
+        NetworkService.getInstance().getApi().updateUser(userId, updated).enqueue(new Callback<User>() {
+            @Override
+            public void onResponse(@NonNull Call<User> call, @NonNull Response<User> response) {
+                if (!isAdded()) return;
+                if (response.isSuccessful()) {
+                    Toast.makeText(requireContext(), "Профиль обновлен", Toast.LENGTH_SHORT).show();
+                    Navigation.findNavController(requireActivity(), R.id.nav_host_fragment).navigateUp();
+                } else {
+                    binding.topbarClose.btnSaveProfile.setEnabled(true);
+                    Toast.makeText(requireContext(), "Ошибка при сохранении", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<User> call, @NonNull Throwable t) {
+                if (!isAdded()) return;
+                binding.topbarClose.btnSaveProfile.setEnabled(true);
+                Toast.makeText(requireContext(), "Ошибка сети при сохранении", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void setupKeyboardInsets() {
@@ -103,8 +189,6 @@ public class EditProfileFragment extends Fragment {
             return windowInsets;
         });
     }
-
-
 
     private void setupRequiredFieldsWatcher() {
         TextWatcher watcher = new TextWatcher() {
@@ -144,18 +228,19 @@ public class EditProfileFragment extends Fragment {
     }
 
     private void showAvatarSourceDialog() {
-        String[] options = {"Сделать фото", "Выбрать из галереи"};
+        SelectPhotoSourceBottomSheet bottomSheet = new SelectPhotoSourceBottomSheet();
+        bottomSheet.setListener(new SelectPhotoSourceBottomSheet.OnPhotoSourceSelectedListener() {
+            @Override
+            public void onGallerySelected() {
+                openPhotoPicker();
+            }
 
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Фото профиля")
-                .setItems(options, (dialog, which) -> {
-                    if (which == 0) {
-                        openCamera();
-                    } else if (which == 1) {
-                        openPhotoPicker();
-                    }
-                })
-                .show();
+            @Override
+            public void onCameraSelected() {
+                openCamera();
+            }
+        });
+        bottomSheet.show(getParentFragmentManager(), "SelectPhotoSourceBottomSheet");
     }
 
     private void openPhotoPicker() {
@@ -164,6 +249,7 @@ public class EditProfileFragment extends Fragment {
                 .build();
         pickMediaLauncher.launch(request);
     }
+
     private void openCamera() {
         try {
             File avatarsDir = new File(requireContext().getCacheDir(), "avatars");
@@ -184,6 +270,7 @@ public class EditProfileFragment extends Fragment {
             Toast.makeText(requireContext(), "Ошибка при запуске камеры", Toast.LENGTH_SHORT).show();
         }
     }
+
     private void applyAvatarUri(Uri uri) {
         if (binding == null) {
             return;
@@ -211,5 +298,4 @@ public class EditProfileFragment extends Fragment {
         super.onDestroyView();
         binding = null;
     }
-
 }
