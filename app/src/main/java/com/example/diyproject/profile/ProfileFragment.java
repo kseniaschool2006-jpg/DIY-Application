@@ -17,7 +17,6 @@ import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentProfileBinding;
 import com.example.diyproject.service.NetworkService;
 import com.example.diyproject.service.SessionManager;
-import com.example.diyproject.service.TestUserSession;
 import com.example.diyproject.service.classes.User;
 import com.google.android.material.tabs.TabLayoutMediator;
 
@@ -32,8 +31,6 @@ public class ProfileFragment extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
-
         binding = FragmentProfileBinding.inflate(inflater, container, false);
         View view = binding.getRoot();
 
@@ -53,7 +50,7 @@ public class ProfileFragment extends Fragment {
         SessionManager sessionManager = new SessionManager(requireContext());
         long userId = sessionManager.getUserId();
         if (userId == -1L) {
-            userId = TestUserSession.getUserId();
+            userId = 1L;
         }
 
         NetworkService.getInstance().getApi().getUserById(userId).enqueue(new Callback<User>() {

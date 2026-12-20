@@ -29,7 +29,6 @@ import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentEditProfileBinding;
 import com.example.diyproject.service.NetworkService;
 import com.example.diyproject.service.SessionManager;
-import com.example.diyproject.service.TestUserSession;
 import com.example.diyproject.service.classes.User;
 
 import java.io.File;
@@ -37,7 +36,6 @@ import java.io.File;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
-
 
 public class EditProfileFragment extends Fragment {
 
@@ -66,7 +64,6 @@ public class EditProfileFragment extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
         binding = FragmentEditProfileBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
@@ -78,7 +75,7 @@ public class EditProfileFragment extends Fragment {
         SessionManager sessionManager = new SessionManager(requireContext());
         userId = sessionManager.getUserId();
         if (userId == -1L) {
-            userId = TestUserSession.getUserId();
+            userId = 1L;
         }
 
         setupKeyboardInsets();

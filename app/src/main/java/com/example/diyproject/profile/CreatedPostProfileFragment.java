@@ -18,7 +18,6 @@ import com.example.diyproject.instructionDetail.InstructionDetailFragment;
 import com.example.diyproject.model.PostItemProfile;
 import com.example.diyproject.service.NetworkService;
 import com.example.diyproject.service.SessionManager;
-import com.example.diyproject.service.TestUserSession;
 import com.example.diyproject.service.classes.Instruction;
 
 import java.util.ArrayList;
@@ -76,7 +75,7 @@ public class CreatedPostProfileFragment extends Fragment {
         SessionManager sessionManager = new SessionManager(requireContext());
         long userId = sessionManager.getUserId();
         if (userId == -1L) {
-            userId = TestUserSession.getUserId();
+            userId = 1L;
         }
 
         NetworkService.getInstance().getApi().getUserInstructions(userId).enqueue(new Callback<List<Instruction>>() {
