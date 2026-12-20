@@ -3,8 +3,11 @@ package com.example.diyproject.profile;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
+import com.example.diyproject.R;
 import com.example.diyproject.databinding.ItemCreatedPostBinding;
 import com.example.diyproject.model.PostItemProfile;
 
@@ -12,14 +15,15 @@ import java.util.List;
 
 public class CreatedPostAdapter extends RecyclerView.Adapter<CreatedPostAdapter.ViewHolder>{
 
-    private final List<PostItemProfile> items;
-    private final OnEditClickListener listener;
-
-    public interface OnEditClickListener {
+    public interface OnPostClickListener {
+        void onPostClick(PostItemProfile item);
         void onEditClick(PostItemProfile item);
     }
 
-    public CreatedPostAdapter(List<PostItemProfile> items, OnEditClickListener listener) {
+    private final List<PostItemProfile> items;
+    private final OnPostClickListener listener;
+
+    public CreatedPostAdapter(List<PostItemProfile> items, OnPostClickListener listener) {
         this.items = items;
         this.listener = listener;
     }
@@ -34,10 +38,26 @@ public class CreatedPostAdapter extends RecyclerView.Adapter<CreatedPostAdapter.
     }
 
     @Override
-    public void onBindViewHolder( ViewHolder holder, int position) {
+    public void onBindViewHolder(ViewHolder holder, int position) {
         PostItemProfile item = items.get(position);
 
-        holder.binding.ivPostImage.setImageResource(item.imageResId);
+        if (item.getImageUri() != null && !item.getImageUri().trim().isEmpty()) {
+            Glide.with(holder.binding.ivPostImage.getContext())
+                    .load(item.getImageUri())
+                    .placeholder(R.drawable.post_image)
+                    .error(R.drawable.post_image)
+                    .into(holder.binding.ivPostImage);
+        } else if (item.getImageResId() != 0) {
+            holder.binding.ivPostImage.setImageResource(item.getImageResId());
+        } else {
+            holder.binding.ivPostImage.setImageResource(R.drawable.post_image);
+        }
+
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onPostClick(item);
+            }
+        });
 
         holder.binding.btnEditPost.setOnClickListener(v -> {
             if (listener != null) {
@@ -51,9 +71,7 @@ public class CreatedPostAdapter extends RecyclerView.Adapter<CreatedPostAdapter.
         return items.size();
     }
 
-
     static class ViewHolder extends RecyclerView.ViewHolder {
-
         private final ItemCreatedPostBinding binding;
 
         ViewHolder( ItemCreatedPostBinding binding) {
@@ -61,5 +79,4 @@ public class CreatedPostAdapter extends RecyclerView.Adapter<CreatedPostAdapter.
             this.binding = binding;
         }
     }
-
 }

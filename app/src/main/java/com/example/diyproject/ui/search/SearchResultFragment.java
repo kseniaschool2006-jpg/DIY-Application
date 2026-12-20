@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.StaggeredGridLayoutManager;
 
 import com.example.diyproject.R;
+import com.example.diyproject.instructionDetail.InstructionDetailFragment;
 import com.example.diyproject.service.NetworkService;
 import com.example.diyproject.service.classes.Instruction;
 import com.example.diyproject.ui.home.InstructionHome;
@@ -59,7 +60,10 @@ public class SearchResultFragment extends Fragment {
         RecyclerView rv = view.findViewById(R.id.rv_results);
         rv.setLayoutManager(new StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL));
         adapter = new InstructionHomeAdapter(instruction -> {
-            // открытие экрана инструкции потом для настеньки
+            Bundle navArgs = new Bundle();
+            navArgs.putLong(InstructionDetailFragment.ARG_INSTRUCTION_ID, instruction.getId());
+            NavHostFragment.findNavController(this)
+                    .navigate(R.id.instructionDetailFragment, navArgs);
         });
         rv.setAdapter(adapter);
 

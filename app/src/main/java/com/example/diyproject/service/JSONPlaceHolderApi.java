@@ -62,8 +62,20 @@ public interface JSONPlaceHolderApi {
 
 
     //ИНСТРУКЦИИ
+    @GET("/api/instructions")
+    Call<List<Instruction>> getAllInstructions();
+
+    @GET("/api/instructions/{id}")
+    Call<Instruction> getInstructionById(@Path("id") Long id);
+
     @POST("/api/instructions")
     Call<Instruction> createInstruction(@Body Instruction instruction);
+
+    @PUT("/api/instructions/{id}")
+    Call<Instruction> updateInstruction(@Path("id") Long id, @Body Instruction instruction);
+
+    @DELETE("/api/instructions/{id}")
+    Call<ResponseBody> deleteInstruction(@Path("id") Long id);
 
 
 
@@ -82,6 +94,12 @@ public interface JSONPlaceHolderApi {
 
 
     //ПОЛЬЗОВАТЕЛЬ
+    @GET("/api/users/{id}")
+    Call<User> getUserById(@Path("id") Long id);
+
+    @PUT("/api/users/{id}")
+    Call<User> updateUser(@Path("id") Long id, @Body User user);
+
     @GET("/api/users/by-username/{username}")
     Call<User> getUserByUsername(@Path("username") String username);
 
@@ -114,9 +132,6 @@ public interface JSONPlaceHolderApi {
     Call<ResponseBody> addInstructionToUser(@Path("userId") Long userId, @Path("instructionId") Long instructionId);
     @DELETE("/api/users/{userId}/instructions/{instructionId}")
     Call<ResponseBody> removeInstructionFromUser(@Path("userId") Long userId, @Path("instructionId") Long instructionId);
-
-    @GET("/api/instructions")
-    Call<List<Instruction>> getAllInstructions();
 
     // Авторизация
     @POST("/api/users/login")

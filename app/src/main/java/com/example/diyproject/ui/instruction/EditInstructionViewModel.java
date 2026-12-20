@@ -78,4 +78,19 @@ public class EditInstructionViewModel extends ViewModel {
 
     public LiveData<List<InstructionStep>> getInstructionSteps() { return instructionSteps; }
     public void setInstructionSteps(List<InstructionStep> steps) { instructionSteps.setValue(steps); }
+
+    public void reset() {
+        instructionId = -1L;
+        isEditMode = false;
+        isDataLoaded = false;
+        imageUri.setValue(null);
+        title.setValue("");
+        description.setValue("");
+        selectedTime.setValue(null);
+        selectedCategories.setValue(new ArrayList<>());
+        hashtags.setValue(new LinkedHashSet<>());
+        selectedMaterialTitles.setValue(new ArrayList<>());
+        selectedMaterialItems.setValue(new ArrayList<>());
+        instructionSteps.setValue(new ArrayList<>());
+    }
 }
