@@ -21,6 +21,7 @@ import com.example.diyproject.service.SessionManager;
 import com.example.diyproject.service.classes.Instruction;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import retrofit2.Call;
@@ -84,17 +85,14 @@ public class CreatedPostProfileFragment extends Fragment {
                 if (!isAdded() || binding == null) return;
                 postList.clear();
 
-                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                if (response.isSuccessful() && response.body() != null) {
                     for (Instruction instruction : response.body()) {
                         postList.add(new PostItemProfile(
                                 instruction.getId() != null ? instruction.getId() : 0L,
                                 instruction.getImageUri()
                         ));
                     }
-                } else {
-                    // Fallback to initial placeholder layout if empty
-                    postList.add(new PostItemProfile(1, R.drawable.post_image));
-                    postList.add(new PostItemProfile(2, R.drawable.post_image));
+                    postList.sort(Comparator.comparingLong(PostItemProfile::getId));
                 }
                 adapter.notifyDataSetChanged();
             }
@@ -103,8 +101,6 @@ public class CreatedPostProfileFragment extends Fragment {
             public void onFailure(@NonNull Call<List<Instruction>> call, @NonNull Throwable t) {
                 if (!isAdded() || binding == null) return;
                 postList.clear();
-                postList.add(new PostItemProfile(1, R.drawable.post_image));
-                postList.add(new PostItemProfile(2, R.drawable.post_image));
                 adapter.notifyDataSetChanged();
             }
         });
