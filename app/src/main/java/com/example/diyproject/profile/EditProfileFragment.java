@@ -1,6 +1,6 @@
 package com.example.diyproject.profile;
 
-import android.app.AlertDialog;
+
 import android.net.Uri;
 import android.os.Bundle;
 
@@ -30,6 +30,7 @@ import com.example.diyproject.databinding.FragmentEditProfileBinding;
 import com.example.diyproject.service.NetworkService;
 import com.example.diyproject.service.SessionManager;
 import com.example.diyproject.service.classes.User;
+import com.example.diyproject.ui.common.SelectPhotoSourceBottomSheet;
 
 import java.io.File;
 
@@ -96,7 +97,10 @@ public class EditProfileFragment extends Fragment {
     }
 
     private void loadExistingUserData() {
-        NetworkService.getInstance().getApi().getUserById(userId).enqueue(new Callback<User>() {
+        NetworkService.getInstance()
+                .getApi()
+                .getUserById(userId)
+                .enqueue(new Callback<User>() {
             @Override
             public void onResponse(@NonNull Call<User> call, @NonNull Response<User> response) {
                 if (!isAdded() || binding == null) return;
@@ -126,7 +130,7 @@ public class EditProfileFragment extends Fragment {
 
             @Override
             public void onFailure(@NonNull Call<User> call, @NonNull Throwable t) {
-                // Silently ignore or show fallback
+                Toast.makeText(requireContext(), "Ошибка сети при загрузке", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -224,18 +228,19 @@ public class EditProfileFragment extends Fragment {
     }
 
     private void showAvatarSourceDialog() {
-        String[] options = {"Сделать фото", "Выбрать из галереи"};
+        SelectPhotoSourceBottomSheet bottomSheet = new SelectPhotoSourceBottomSheet();
+        bottomSheet.setListener(new SelectPhotoSourceBottomSheet.OnPhotoSourceSelectedListener() {
+            @Override
+            public void onGallerySelected() {
+                openPhotoPicker();
+            }
 
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Фото профиля")
-                .setItems(options, (dialog, which) -> {
-                    if (which == 0) {
-                        openCamera();
-                    } else if (which == 1) {
-                        openPhotoPicker();
-                    }
-                })
-                .show();
+            @Override
+            public void onCameraSelected() {
+                openCamera();
+            }
+        });
+        bottomSheet.show(getParentFragmentManager(), "SelectPhotoSourceBottomSheet");
     }
 
     private void openPhotoPicker() {

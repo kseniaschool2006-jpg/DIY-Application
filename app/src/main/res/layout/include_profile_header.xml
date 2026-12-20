@@ -15,10 +15,16 @@
         android:layout_marginBottom="8dp">
 
         <ImageButton
-            android:id="@+id/btnShareProfile"
+            android:id="@+id/btnMore"
             style="@style/IconButtonStyle"
             android:layout_alignParentEnd="true"
-            android:scaleType="centerInside"
+            android:src="@drawable/ic_more_vert" />
+
+        <ImageButton
+            android:id="@+id/btnShareProfile"
+            style="@style/IconButtonStyle"
+            android:layout_toStartOf="@id/btnMore"
+            android:layout_marginEnd="8dp"
             android:src="@drawable/ic_share" />
     </RelativeLayout>
 

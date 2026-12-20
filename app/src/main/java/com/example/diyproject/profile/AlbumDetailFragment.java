@@ -5,26 +5,33 @@ import android.os.Bundle;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 
+import android.view.ContextThemeWrapper;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.PopupMenu;
 import android.widget.Toast;
 
 import com.example.diyproject.R;
+import com.example.diyproject.databinding.DialogDeleteAlbumBinding;
 import com.example.diyproject.databinding.FragmentAlbumDetailBinding;
 import com.example.diyproject.instructionDetail.InstructionDetailFragment;
 import com.example.diyproject.model.AlbumInstructionItem;
 import com.example.diyproject.service.NetworkService;
 import com.example.diyproject.service.classes.Instruction;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -45,14 +52,14 @@ public class AlbumDetailFragment extends Fragment {
     private AlbumInstructionsAdapter adapter;
 
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
+    public View onCreateView( LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         binding = FragmentAlbumDetailBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
 
     @Override
-    public void onViewCreated(View view, Bundle savedInstanceState){
+    public void onViewCreated( View view,  Bundle savedInstanceState){
         super.onViewCreated(view, savedInstanceState);
 
         if (getArguments() != null) {
@@ -75,6 +82,17 @@ public class AlbumDetailFragment extends Fragment {
             startActivity(Intent.createChooser(shareIntent, "Поделиться альбомом"));
         });
 
+        binding.topBar.btnMore.setOnClickListener(v -> {
+            ContextThemeWrapper wrapper = new ContextThemeWrapper(requireContext(), R.style.PopupMenuTheme);
+            PopupMenu popupMenu = new PopupMenu(wrapper, v, Gravity.END);
+            popupMenu.getMenu().add("Удалить альбом");
+            popupMenu.setOnMenuItemClickListener(item -> {
+                showDeleteDialog();
+                return true;
+            });
+            popupMenu.show();
+        });
+
         binding.rvAlbumInstructions.setLayoutManager(new GridLayoutManager(requireContext(), 2));
 
         int spacingInDp = 10;
@@ -84,6 +102,7 @@ public class AlbumDetailFragment extends Fragment {
         adapter = new AlbumInstructionsAdapter(albumInstructions, item -> {
             Bundle args = new Bundle();
             args.putLong(InstructionDetailFragment.ARG_INSTRUCTION_ID, item.id);
+            args.putLong("album_id", albumId);
             NavHostFragment.findNavController(this)
                     .navigate(R.id.instructionDetailFragment, args);
         });
@@ -91,6 +110,47 @@ public class AlbumDetailFragment extends Fragment {
         binding.rvAlbumInstructions.setAdapter(adapter);
 
         loadAlbumInstructions();
+    }
+
+    private void showDeleteDialog() {
+        DialogDeleteAlbumBinding dialogBinding =
+                DialogDeleteAlbumBinding.inflate(getLayoutInflater());
+
+        BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
+        dialog.setContentView(dialogBinding.getRoot());
+
+        dialogBinding.btnCancel.setOnClickListener(v -> dialog.dismiss());
+        dialogBinding.btnDelete.setOnClickListener(v -> {
+            dialog.dismiss();
+            deleteAlbumOnServer();
+        });
+
+        dialog.show();
+    }
+    private void deleteAlbumOnServer() {
+        if (albumId == -1L) return;
+
+        NetworkService.getInstance()
+                .getApi()
+                .deleteAlbum(albumId)
+                .enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
+                if (!isAdded()) return;
+                if (response.isSuccessful()) {
+                    Toast.makeText(requireContext(), "Альбом удален", Toast.LENGTH_SHORT).show();
+                    NavHostFragment.findNavController(AlbumDetailFragment.this).popBackStack();
+                } else {
+                    Toast.makeText(requireContext(), "Не удалось удалить альбом", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
+                if (!isAdded()) return;
+                Toast.makeText(requireContext(), "Ошибка сети при удалении", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void loadAlbumInstructions() {

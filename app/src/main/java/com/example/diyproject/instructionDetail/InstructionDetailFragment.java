@@ -2,9 +2,12 @@ package com.example.diyproject.instructionDetail;
 
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.ContextThemeWrapper;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -29,6 +32,7 @@ import com.example.diyproject.profile.SaveToAlbumBottomSheet;
 import java.util.ArrayList;
 import java.util.List;
 
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -67,6 +71,43 @@ public class InstructionDetailFragment extends Fragment {
                 ? getArguments().getLong(ARG_INSTRUCTION_ID, -1L)
                 : -1L;
 
+        long albumId = getArguments() != null ? getArguments().getLong("album_id", -1L) : -1L;
+        if (albumId == -1L) {
+            binding.btnMore.setVisibility(View.GONE);
+        } else {
+            binding.btnMore.setVisibility(View.VISIBLE);
+            binding.btnMore.setOnClickListener(v -> {
+                ContextThemeWrapper wrapper = new ContextThemeWrapper(requireContext(), R.style.PopupMenuTheme);
+                PopupMenu popupMenu = new PopupMenu(wrapper, v, Gravity.END);
+                popupMenu.getMenu().add("Удалить инструкцию из альбома");
+                popupMenu.setOnMenuItemClickListener(item -> {
+                    long instId = getArguments() != null ? getArguments().getLong(ARG_INSTRUCTION_ID, -1L) : -1L;
+                    if (albumId != -1L && instId != -1L) {
+                        NetworkService.getInstance().getApi().removeInstructionFromAlbum(albumId, instId).enqueue(new Callback<ResponseBody>() {
+                            @Override
+                            public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
+                                if (!isAdded()) return;
+                                if (response.isSuccessful()) {
+                                    Toast.makeText(requireContext(), "Инструкция удалена из альбома", Toast.LENGTH_SHORT).show();
+                                    NavHostFragment.findNavController(InstructionDetailFragment.this).popBackStack();
+                                } else {
+                                    Toast.makeText(requireContext(), "Не удалось удалить из альбома", Toast.LENGTH_SHORT).show();
+                                }
+                            }
+
+                            @Override
+                            public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
+                                if (!isAdded()) return;
+                                Toast.makeText(requireContext(), "Ошибка сети", Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    }
+                    return true;
+                });
+                popupMenu.show();
+            });
+        }
+
         if (instructionId != -1L) {
             loadInstructionFromDatabase(instructionId);
         } else {
@@ -93,18 +134,12 @@ public class InstructionDetailFragment extends Fragment {
 
     private void setupLists() {
         materialAdapter = new MaterialAdapter((item, isChecked, position) -> {
-            // Обновить наличие материала на складе пользователя в БД
+
         });
         binding.rvMaterials.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvMaterials.setAdapter(materialAdapter);
 
-        stepAdapter = new InstructionStepAdapter((mediaItem, position) -> {
-            if (mediaItem.isVideo()) {
-                // Открыть просмотр видео (до 30 сек)
-            } else {
-                // Открыть просмотр фото
-            }
-        });
+        stepAdapter = new InstructionStepAdapter((mediaItem, position) -> { });
         binding.rvSteps.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvSteps.setAdapter(stepAdapter);
     }
