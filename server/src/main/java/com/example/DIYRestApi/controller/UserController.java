@@ -51,6 +51,18 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
+    @GetMapping("/{userId}")
+    public ResponseEntity<?> getUserById(@PathVariable Long userId, @RequestParam(required = false) Long viewerId) {
+        return userRepository.findById(userId)
+                .map(user -> {
+                    if (viewerId != null) {
+                        user.setSubscribed(subscriptionRepository.isSubscribed(viewerId, user.getId()));
+                    }
+                    return ResponseEntity.ok(user);
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
 
 
     @GetMapping("/{userId}/materials")
@@ -259,6 +271,14 @@ public class UserController {
     @PutMapping("/{userId}")
     public ResponseEntity<?> updateUser(@PathVariable Long userId, @RequestBody User updated) {
         return userRepository.findById(userId).map(user -> {
+            if (updated.getUsername() != null && !updated.getUsername().trim().isEmpty()) {
+                String cleanUsername = updated.getUsername().trim().replace("@", "");
+                User existing = userRepository.findByUsername(cleanUsername);
+                if (existing != null && !existing.getId().equals(userId)) {
+                    return ResponseEntity.badRequest().body("Имя пользователя уже занято");
+                }
+                user.setUsername(cleanUsername);
+            }
             if (updated.getDisplayName() != null) user.setDisplayName(updated.getDisplayName());
             if (updated.getDescription() != null) user.setDescription(updated.getDescription());
             if (updated.getPhotoUri() != null) user.setPhotoUri(updated.getPhotoUri());

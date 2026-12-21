@@ -25,6 +25,7 @@ public class Album {
     @JoinTable(name = "album_instructions",
             joinColumns = @JoinColumn(name = "album_id"),
             inverseJoinColumns = @JoinColumn(name = "instruction_id"))
+    @OrderBy("id ASC")
     private Set<Instruction> instructions = new HashSet<>();
 
 

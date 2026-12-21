@@ -30,7 +30,7 @@ public class MaterialController {
 
     @GetMapping
     public List<Material> getAll() {
-        return materialRepository.findAll();
+        return materialRepository.findAllByOrderByIdAsc();
     }
 
 
@@ -139,13 +139,13 @@ public class MaterialController {
     @GetMapping("/search")
     public List<Material> search(@RequestParam("query") String query) {
         if (query == null || query.trim().isEmpty()) {
-            return materialRepository.findAll();
+            return materialRepository.findAllByOrderByIdAsc();
         }
         return materialRepository.searchByTitleDescriptionOrHashtag(query.trim());
     }
 
     @GetMapping("/by-category/{categoryId}")
     public List<Material> getByCategory(@PathVariable Long categoryId) {
-        return materialRepository.findByCategories_Id(categoryId);
+        return materialRepository.findByCategories_IdOrderByIdAsc(categoryId);
     }
 }

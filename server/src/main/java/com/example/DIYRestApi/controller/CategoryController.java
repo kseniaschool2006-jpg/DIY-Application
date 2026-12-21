@@ -17,7 +17,7 @@ public class CategoryController {
 
     @GetMapping
     public List<Category> getAll() {
-        return repository.findAll();
+        return repository.findAllByOrderByIdAsc();
     }
 
     @GetMapping("/{id}")

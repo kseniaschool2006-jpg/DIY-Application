@@ -2,9 +2,12 @@ package com.example.diyproject.profile;
 
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.example.diyproject.databinding.ItemAddAlbumBinding;
 import com.example.diyproject.databinding.ItemAlbumBinding;
 import com.example.diyproject.model.AlbumItemProfile;
@@ -57,15 +60,9 @@ public class SavedPostAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
             vh.binding.tvAlbumTitle.setText(item.title);
             vh.binding.tvAlbumCount.setText(item.count + " инструкций");
 
-            if (item.cover1 == 0) {
-                vh.binding.ivCover1.setImageDrawable(null);
-                vh.binding.ivCover2.setImageDrawable(null);
-                vh.binding.ivCover3.setImageDrawable(null);
-            } else {
-                vh.binding.ivCover1.setImageResource(item.cover1);
-                vh.binding.ivCover2.setImageResource(item.cover2);
-                vh.binding.ivCover3.setImageResource(item.cover3);
-            }
+            loadCoverImage(vh.binding.ivCover1, item.coverUrl1);
+            loadCoverImage(vh.binding.ivCover2, item.coverUrl2);
+            loadCoverImage(vh.binding.ivCover3, item.coverUrl3);
 
             vh.itemView.setOnClickListener(v -> {
                 if (listener != null) listener.onAlbumClick(item);
@@ -77,6 +74,17 @@ public class SavedPostAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
             vh.binding.cardRoot.setOnClickListener(v -> {
                 if (listener != null) listener.onAddClick();
             });
+        }
+    }
+
+    private void loadCoverImage(ImageView imageView, String url) {
+        if (url != null && !url.trim().isEmpty()) {
+            Glide.with(imageView.getContext())
+                    .load(url)
+                    .centerCrop()
+                    .into(imageView);
+        } else {
+            imageView.setImageDrawable(null);
         }
     }
 
@@ -97,7 +105,7 @@ public class SavedPostAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
     static class AddViewHolder extends RecyclerView.ViewHolder {
         private final ItemAddAlbumBinding binding;
 
-        AddViewHolder( ItemAddAlbumBinding binding) {
+        AddViewHolder(ItemAddAlbumBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }

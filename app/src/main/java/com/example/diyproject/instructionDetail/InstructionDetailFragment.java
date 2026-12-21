@@ -2,11 +2,16 @@ package com.example.diyproject.instructionDetail;
 
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.ContextThemeWrapper;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.PopupMenu;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -16,11 +21,21 @@ import com.example.diyproject.R;
 import com.example.diyproject.databinding.FragmentInstructionDetailBinding;
 import com.example.diyproject.model.InstructionStepItem;
 import com.example.diyproject.model.StepMediaItem;
+import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.classes.Category;
+import com.example.diyproject.service.classes.Hashtag;
+import com.example.diyproject.service.classes.Instruction;
+import com.example.diyproject.service.classes.InstructionStep;
 import com.example.diyproject.service.classes.Material;
+import com.example.diyproject.profile.SaveToAlbumBottomSheet;
 
-import java.util.Arrays;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
+
+import okhttp3.ResponseBody;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class InstructionDetailFragment extends Fragment {
     public static final String ARG_INSTRUCTION_ID = "instruction_id";
@@ -47,84 +62,182 @@ public class InstructionDetailFragment extends Fragment {
         setupClicks();
         setupLists();
 
+        if (getArguments() != null) {
+            authorId = getArguments().getLong(ARG_USER_ID, -1L);
+            authorName = getArguments().getString(ARG_AUTHOR_NAME, "");
+        }
+
         long instructionId = getArguments() != null
                 ? getArguments().getLong(ARG_INSTRUCTION_ID, -1L)
                 : -1L;
 
-        loadSampleFrogInstruction(instructionId);
+        long albumId = getArguments() != null ? getArguments().getLong("album_id", -1L) : -1L;
+        if (albumId == -1L) {
+            binding.btnMore.setVisibility(View.GONE);
+        } else {
+            binding.btnMore.setVisibility(View.VISIBLE);
+            binding.btnMore.setOnClickListener(v -> {
+                ContextThemeWrapper wrapper = new ContextThemeWrapper(requireContext(), R.style.PopupMenuTheme);
+                PopupMenu popupMenu = new PopupMenu(wrapper, v, Gravity.END);
+                popupMenu.getMenu().add("Удалить инструкцию из альбома");
+                popupMenu.setOnMenuItemClickListener(item -> {
+                    long instId = getArguments() != null ? getArguments().getLong(ARG_INSTRUCTION_ID, -1L) : -1L;
+                    if (albumId != -1L && instId != -1L) {
+                        NetworkService.getInstance().getApi().removeInstructionFromAlbum(albumId, instId).enqueue(new Callback<ResponseBody>() {
+                            @Override
+                            public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
+                                if (!isAdded()) return;
+                                if (response.isSuccessful()) {
+                                    Toast.makeText(requireContext(), "Инструкция удалена из альбома", Toast.LENGTH_SHORT).show();
+                                    NavHostFragment.findNavController(InstructionDetailFragment.this).popBackStack();
+                                } else {
+                                    Toast.makeText(requireContext(), "Не удалось удалить из альбома", Toast.LENGTH_SHORT).show();
+                                }
+                            }
+
+                            @Override
+                            public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
+                                if (!isAdded()) return;
+                                Toast.makeText(requireContext(), "Ошибка сети", Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    }
+                    return true;
+                });
+                popupMenu.show();
+            });
+        }
+
+        if (instructionId != -1L) {
+            loadInstructionFromDatabase(instructionId);
+        } else {
+            Toast.makeText(requireContext(), "Инструкция не найдена", Toast.LENGTH_SHORT).show();
+            NavHostFragment.findNavController(this).navigateUp();
+        }
     }
 
     private void setupClicks() {
         binding.btnBack.setOnClickListener(v -> NavHostFragment.findNavController(this).navigateUp());
         binding.btnLike.setOnClickListener(v -> v.setSelected(!v.isSelected()));
-        binding.btnBookmark.setOnClickListener(v -> v.setSelected(!v.isSelected()));
+        binding.btnBookmark.setOnClickListener(v -> {
+            long instructionId = getArguments() != null ? getArguments().getLong(ARG_INSTRUCTION_ID, -1L) : -1L;
+            if (instructionId != -1L) {
+                SaveToAlbumBottomSheet bottomSheet = SaveToAlbumBottomSheet.newInstance(instructionId);
+                bottomSheet.setListener(album -> binding.btnBookmark.setSelected(true));
+                bottomSheet.show(getParentFragmentManager(), "SaveToAlbumBottomSheet");
+            } else {
+                v.setSelected(!v.isSelected());
+            }
+        });
         binding.boxAuthor.setOnClickListener(v -> openAuthorProfile(authorId, authorName));
     }
 
     private void setupLists() {
         materialAdapter = new MaterialAdapter((item, isChecked, position) -> {
-            // Обновить наличие материала на складе пользователя в БД
+
         });
         binding.rvMaterials.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvMaterials.setAdapter(materialAdapter);
 
-        stepAdapter = new InstructionStepAdapter((mediaItem, position) -> {
-            if (mediaItem.isVideo()) {
-                // Открыть просмотр видео (до 30 сек)
-            } else {
-                // Открыть просмотр фото
-            }
-        });
+        stepAdapter = new InstructionStepAdapter((mediaItem, position) -> { });
         binding.rvSteps.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvSteps.setAdapter(stepAdapter);
     }
 
-    private void loadSampleFrogInstruction(long instructionId) {
-        String drawableSchemeUri = Uri.parse("android.resource://" + requireContext().getPackageName() + "/" + R.drawable.post_image).toString();
-        String avatarUri = Uri.parse("android.resource://" + requireContext().getPackageName() + "/" + R.drawable.profile_img).toString();
+    private void loadInstructionFromDatabase(long instructionId) {
+        NetworkService.getInstance().getApi().getInstructionById(instructionId).enqueue(new Callback<Instruction>() {
+            @Override
+            public void onResponse(@NonNull Call<Instruction> call, @NonNull Response<Instruction> response) {
+                if (!isAdded() || binding == null) return;
+                if (response.isSuccessful() && response.body() != null) {
+                    Instruction inst = response.body();
+                    bindInstructionData(inst);
+                } else {
+                    Toast.makeText(requireContext(), "Не удалось загрузить инструкцию", Toast.LENGTH_SHORT).show();
+                }
+            }
 
-        long sampleAuthorId = 101L;
-        String sampleAuthorName = "rukodelniza25";
+            @Override
+            public void onFailure(@NonNull Call<Instruction> call, @NonNull Throwable t) {
+                if (!isAdded() || binding == null) return;
+                Toast.makeText(requireContext(), "Ошибка сети при загрузке инструкции", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void bindInstructionData(Instruction inst) {
+        String dispAuthor = inst.getAuthorName() != null && !inst.getAuthorName().isEmpty()
+                ? inst.getAuthorName()
+                : (authorName != null && !authorName.isEmpty() ? authorName : "Автор");
+
+        String avatarUri;
+        if (inst.getAuthorPhotoUri() != null && !inst.getAuthorPhotoUri().isEmpty()) {
+            avatarUri = inst.getAuthorPhotoUri();
+        } else {
+            avatarUri = Uri.parse("android.resource://" + requireContext().getPackageName() + "/" + R.drawable.profile_img).toString();
+        }
+
+        if (inst.getAuthorId() != null) {
+            authorId = inst.getAuthorId();
+        }
+        authorName = dispAuthor;
+
+        String mainPhotoUri = inst.getImageUri() != null ? inst.getImageUri() : "";
+
+        String duration = inst.getTimeToComplete() != null ? inst.getTimeToComplete() : "";
+        String topic = "";
+        if (inst.getCategories() != null && !inst.getCategories().isEmpty()) {
+            Category firstCat = inst.getCategories().get(0);
+            if (firstCat != null && firstCat.getName() != null) {
+                topic = firstCat.getName();
+            }
+        }
+
         bindHeader(
-                sampleAuthorId,
-                sampleAuthorName,
+                authorId,
+                dispAuthor,
                 avatarUri,
-                drawableSchemeUri,
-                "Брелок лягушка",
-                "Этот милый брелок в виде лягушки идеально подойдет как подвеска на ключи, сумку или рюкзак",
-                "30 мин",
-                "Брелок крючком"
+                mainPhotoUri,
+                inst.getTitle() != null ? inst.getTitle() : "",
+                inst.getDescription() != null ? inst.getDescription() : "",
+                duration,
+                topic
         );
 
-        bindHashtags(Arrays.asList("Брелок", "Вязаниекрючком", "Нитки", "Рукоделие", "Дляновыичков"));
+        List<String> hashtagStrings = new ArrayList<>();
+        if (inst.getHashtags() != null) {
+            for (Hashtag h : inst.getHashtags()) {
+                if (h != null && h.getName() != null && !h.getName().trim().isEmpty()) {
+                    hashtagStrings.add(h.getName());
+                }
+            }
+        }
+        bindHashtags(hashtagStrings);
 
-        bindMaterials(Arrays.asList(
-                new Material("Зеленые нитки", true),
-                new Material("Крючок 2,5 мм или 3 мм", false),
-                new Material("Пластиковые глазки", true),
-                new Material("Кольцо для брелока", false)
-        ));
+        if (inst.getMaterials() != null) {
+            bindMaterials(inst.getMaterials());
+        }
 
-        List<InstructionStepItem> steps = Arrays.asList(
-                new InstructionStepItem(
-                        1,
-                        "Подготавливаем материалы",
-                        "Нам понадобятся нитки для вязания, крючок 2,5 мм или 3 мм, глазки и наполнитель.",
-                        Collections.singletonList(
-                                new StepMediaItem(drawableSchemeUri, StepMediaItem.TYPE_IMAGE, 0)
-                        )
-                ),
-                new InstructionStepItem(
-                        2,
-                        "Вяжем туловище",
-                        "Набираем кольцо амигуруми из 6 столбиков без накида и равномерно прибавляем петли в каждом ряду.",
-                        Arrays.asList(
-                                new StepMediaItem(drawableSchemeUri, StepMediaItem.TYPE_IMAGE, 0),
-                                new StepMediaItem(drawableSchemeUri, StepMediaItem.TYPE_VIDEO, 24)
-                        )
-                )
-        );
-        bindSteps(steps);
+        List<InstructionStepItem> stepItems = new ArrayList<>();
+        if (inst.getSteps() != null) {
+            int num = 1;
+            for (InstructionStep s : inst.getSteps()) {
+                if (s == null) continue;
+                int stepNo = s.getStepNumber() != null ? s.getStepNumber() : num;
+                List<StepMediaItem> mediaList = new ArrayList<>();
+                if (s.getImageUri() != null && !s.getImageUri().trim().isEmpty()) {
+                    mediaList.add(new StepMediaItem(s.getImageUri(), StepMediaItem.TYPE_IMAGE, 0));
+                }
+                stepItems.add(new InstructionStepItem(
+                        stepNo,
+                        s.getTitle() != null ? s.getTitle() : "",
+                        s.getDescription() != null ? s.getDescription() : "",
+                        mediaList
+                ));
+                num++;
+            }
+        }
+        bindSteps(stepItems);
     }
 
     public void bindHeader(long authorId,
@@ -140,8 +253,20 @@ public class InstructionDetailFragment extends Fragment {
         binding.tvAuthorName.setText(authorName);
         binding.tvTitle.setText(title);
         binding.tvDescription.setText(description);
-        binding.chipDuration.setText(duration);
-        binding.chipTopic.setText(topic);
+
+        if (duration == null || duration.trim().isEmpty()) {
+            binding.chipDuration.setVisibility(View.GONE);
+        } else {
+            binding.chipDuration.setVisibility(View.VISIBLE);
+            binding.chipDuration.setText(duration);
+        }
+
+        if (topic == null || topic.trim().isEmpty()) {
+            binding.chipTopic.setVisibility(View.GONE);
+        } else {
+            binding.chipTopic.setVisibility(View.VISIBLE);
+            binding.chipTopic.setText(topic);
+        }
 
         Glide.with(this)
                 .load(avatarUri)
@@ -150,12 +275,16 @@ public class InstructionDetailFragment extends Fragment {
                 .centerCrop()
                 .into(binding.ivAuthorAvatar);
 
-        Glide.with(this)
-                .load(mainPhotoUri)
-                .placeholder(R.drawable.post_image)
-                .error(R.drawable.post_image)
-                .centerCrop()
-                .into(binding.ivItemPhoto);
+        if (mainPhotoUri != null && !mainPhotoUri.trim().isEmpty()) {
+            Glide.with(this)
+                    .load(mainPhotoUri)
+                    .placeholder(R.drawable.post_image)
+                    .error(R.drawable.post_image)
+                    .centerCrop()
+                    .into(binding.ivItemPhoto);
+        } else {
+            binding.ivItemPhoto.setImageResource(R.drawable.post_image);
+        }
     }
 
     public void bindHashtags(List<String> hashtags) {
@@ -198,7 +327,7 @@ public class InstructionDetailFragment extends Fragment {
         args.putString(ARG_AUTHOR_NAME, targetAuthorName);
 
         NavHostFragment.findNavController(this)
-                .navigate(R.id.action_instructionDetailFragment_to_userAccountFragment);
+                .navigate(R.id.action_instructionDetailFragment_to_userAccountFragment, args);
     }
 
     @Override

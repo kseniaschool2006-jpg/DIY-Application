@@ -5,6 +5,8 @@ import android.view.ViewGroup;
 
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
+import com.example.diyproject.R;
 import com.example.diyproject.databinding.ItemAlbumInstructionBinding;
 import com.example.diyproject.model.AlbumInstructionItem;
 
@@ -33,10 +35,22 @@ public class AlbumInstructionsAdapter extends RecyclerView.Adapter<AlbumInstruct
     }
 
     @Override
-    public void onBindViewHolder( ViewHolder holder, int position) {
+    public void onBindViewHolder(ViewHolder holder, int position) {
         AlbumInstructionItem item = items.get(position);
         holder.binding.tvInstructionTitle.setText(item.title);
-        holder.binding.ivInstructionImage.setImageResource(item.imageResId);
+
+        if (item.imageUri != null && !item.imageUri.trim().isEmpty()) {
+            Glide.with(holder.binding.ivInstructionImage.getContext())
+                    .load(item.imageUri)
+                    .placeholder(R.drawable.post_image)
+                    .error(R.drawable.post_image)
+                    .centerCrop()
+                    .into(holder.binding.ivInstructionImage);
+        } else if (item.imageResId != 0) {
+            holder.binding.ivInstructionImage.setImageResource(item.imageResId);
+        } else {
+            holder.binding.ivInstructionImage.setImageResource(R.drawable.post_image);
+        }
 
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {

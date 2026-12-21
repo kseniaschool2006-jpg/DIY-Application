@@ -28,7 +28,7 @@ public class AlbumController {
         if (!userRepository.existsById(userId)) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(albumRepository.findAlbumByUserId(userId));
+        return ResponseEntity.ok(albumRepository.findAlbumByUserIdOrderByIdAsc(userId));
     }
 
     @GetMapping("/{id}")
