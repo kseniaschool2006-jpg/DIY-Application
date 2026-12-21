@@ -18,14 +18,6 @@ import com.example.diyproject.R;
 
 public class SearchStartFragment extends Fragment {
 
-    private final ActivityResultLauncher<Void> cameraLauncher =
-            registerForActivityResult(new ActivityResultContracts.TakePicturePreview(), bitmap -> {
-                if (bitmap != null) {
-                    // позже поиск по фото
-                    Toast.makeText(requireContext(), "Фото получено", Toast.LENGTH_SHORT).show();
-                }
-            });
-
     public SearchStartFragment() {
         super(R.layout.fragment_search_start);
     }
@@ -57,6 +49,7 @@ public class SearchStartFragment extends Fragment {
         list.add(new SearchIdea("Освещение", R.drawable.instruction_2));
         list.add(new SearchIdea("Посуда", R.drawable.instruction_5));
         list.add(new SearchIdea("Закладки", R.drawable.instruction_7));
+        list.add(new SearchIdea("Открытка", R.drawable.instruction_10));
         list.add(new SearchIdea("Бумага", R.drawable.instruction_6));
         list.add(new SearchIdea("Minecraft", R.drawable.instruction_4));
         return list;
