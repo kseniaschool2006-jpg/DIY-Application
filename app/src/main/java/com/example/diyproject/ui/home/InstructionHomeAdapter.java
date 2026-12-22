@@ -53,6 +53,7 @@ public class InstructionHomeAdapter
         ConstraintLayout.LayoutParams lp =
                 (ConstraintLayout.LayoutParams) holder.image.getLayoutParams();
         lp.dimensionRatio = RATIOS[position % RATIOS.length];
+
         holder.image.setLayoutParams(lp);
 
         if (item.getImageUri() != null && !item.getImageUri().isEmpty()) {
@@ -61,7 +62,7 @@ public class InstructionHomeAdapter
                     .centerCrop()
                     .into(holder.image);
         } else {
-            holder.image.setImageResource(item.getImageRes());
+            holder.image.setImageResource(R.drawable.instruction_1);
         }
 
         holder.itemView.setOnClickListener(v -> listener.onInstructionClick(item));

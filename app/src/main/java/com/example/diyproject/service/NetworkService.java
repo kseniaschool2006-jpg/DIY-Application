@@ -9,7 +9,7 @@ import okhttp3.logging.HttpLoggingInterceptor;
 public class NetworkService {
     private static NetworkService instance;
     private static final String BASE_URL = "http://192.168.1.6:8080/";
-
+//"http://172.20.10.6:8080/"
     private Retrofit retrofit;
 
     private NetworkService() {

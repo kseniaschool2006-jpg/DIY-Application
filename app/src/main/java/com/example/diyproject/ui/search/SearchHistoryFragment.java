@@ -44,7 +44,6 @@ public class SearchHistoryFragment extends Fragment {
 
             @Override
             public void onRemoveClick(SearchHistoryItem item) {
-                // TODO: с БД здесь же удалять запись из базы
                 adapter.removeItem(item);
             }
         });
@@ -98,8 +97,9 @@ public class SearchHistoryFragment extends Fragment {
 
     private List<SearchHistoryItem> getMockHistory() {
         List<SearchHistoryItem> list = new ArrayList<>();
-        list.add(new SearchHistoryItem(1, "Набор", R.drawable.instruction_5));
-        list.add(new SearchHistoryItem(2, "Бумага", R.drawable.instruction_7));
+        list.add(new SearchHistoryItem(1, "Крипер", R.drawable.instruction_3));
+        list.add(new SearchHistoryItem(2, "Рыбки и лотосы", R.drawable.instruction_6));
+        list.add(new SearchHistoryItem(3, "Облако со звездами", R.drawable.instruction_1));
         return list;
     }
 }

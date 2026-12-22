@@ -73,6 +73,7 @@ public class InstructionController {
     public List<Instruction> getAll() {
         return instructionRepository.findAllByOrderByIdAsc();
     }
+
     @GetMapping("/search")
     public List<Instruction> search(@RequestParam("query") String query) {
         return instructionRepository.search(query.trim());

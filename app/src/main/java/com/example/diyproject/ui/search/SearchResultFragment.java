@@ -30,7 +30,7 @@ public class SearchResultFragment extends Fragment {
 
     private String query = "";
     private InstructionHomeAdapter adapter;
-
+    private TextView tvEmpty;
     public SearchResultFragment() {
         super(R.layout.fragment_search_result);
     }
@@ -45,6 +45,7 @@ public class SearchResultFragment extends Fragment {
         }
 
         TextView tvQuery = view.findViewById(R.id.tv_query);
+        tvEmpty = view.findViewById(R.id.tv);
         tvQuery.setText(query);
 
         tvQuery.setOnClickListener(v -> {
@@ -83,7 +84,9 @@ public class SearchResultFragment extends Fragment {
                                 list.add(new InstructionHome(i.getId(), i.getTitle(), i.getImageUri()));
                             }
                             adapter.setItems(list);
+
                             if (list.isEmpty()) {
+                                tvEmpty.setVisibility(View.VISIBLE);
                                 Toast.makeText(requireContext(), "Ничего не найдено",
                                         Toast.LENGTH_SHORT).show();
                             }

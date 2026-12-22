@@ -43,6 +43,7 @@ public class HomeFragment extends Fragment {
         adapter = new InstructionHomeAdapter(instruction -> {
             Bundle args = new Bundle();
             args.putLong(InstructionDetailFragment.ARG_INSTRUCTION_ID, instruction.getId());
+
             NavHostFragment.findNavController(this)
                     .navigate(R.id.instructionDetailFragment, args);
         });
@@ -83,6 +84,7 @@ public class HomeFragment extends Fragment {
                     for (Instruction i : response.body()) {
                         list.add(new InstructionHome(i.getId(), i.getTitle(), i.getImageUri()));
                     }
+
                     adapter.setItems(list);
                 } else {
                     Toast.makeText(requireContext(), "Ошибка загрузки: " + response.code(),
