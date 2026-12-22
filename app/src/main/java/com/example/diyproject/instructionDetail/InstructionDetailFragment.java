@@ -22,15 +22,19 @@ import com.example.diyproject.databinding.FragmentInstructionDetailBinding;
 import com.example.diyproject.model.InstructionStepItem;
 import com.example.diyproject.model.StepMediaItem;
 import com.example.diyproject.service.NetworkService;
+import com.example.diyproject.service.SessionManager;
 import com.example.diyproject.service.classes.Category;
 import com.example.diyproject.service.classes.Hashtag;
 import com.example.diyproject.service.classes.Instruction;
 import com.example.diyproject.service.classes.InstructionStep;
 import com.example.diyproject.service.classes.Material;
 import com.example.diyproject.profile.SaveToAlbumBottomSheet;
+import com.google.android.material.chip.Chip;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import okhttp3.ResponseBody;
 import retrofit2.Call;
@@ -83,7 +87,10 @@ public class InstructionDetailFragment extends Fragment {
                 popupMenu.setOnMenuItemClickListener(item -> {
                     long instId = getArguments() != null ? getArguments().getLong(ARG_INSTRUCTION_ID, -1L) : -1L;
                     if (albumId != -1L && instId != -1L) {
-                        NetworkService.getInstance().getApi().removeInstructionFromAlbum(albumId, instId).enqueue(new Callback<ResponseBody>() {
+                        NetworkService.getInstance()
+                                .getApi()
+                                .removeInstructionFromAlbum(albumId, instId)
+                                .enqueue(new Callback<ResponseBody>() {
                             @Override
                             public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
                                 if (!isAdded()) return;
@@ -134,6 +141,9 @@ public class InstructionDetailFragment extends Fragment {
 
     private void setupLists() {
         materialAdapter = new MaterialAdapter((item, isChecked, position) -> {
+            SessionManager sessionManager = new SessionManager(requireContext());
+            long userId = sessionManager.getUserId();
+            if (userId == -1L) userId = 1L;
 
         });
         binding.rvMaterials.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -145,7 +155,10 @@ public class InstructionDetailFragment extends Fragment {
     }
 
     private void loadInstructionFromDatabase(long instructionId) {
-        NetworkService.getInstance().getApi().getInstructionById(instructionId).enqueue(new Callback<Instruction>() {
+        NetworkService.getInstance()
+                .getApi()
+                .getInstructionById(instructionId)
+                .enqueue(new Callback<Instruction>() {
             @Override
             public void onResponse(@NonNull Call<Instruction> call, @NonNull Response<Instruction> response) {
                 if (!isAdded() || binding == null) return;
@@ -183,15 +196,7 @@ public class InstructionDetailFragment extends Fragment {
         authorName = dispAuthor;
 
         String mainPhotoUri = inst.getImageUri() != null ? inst.getImageUri() : "";
-
         String duration = inst.getTimeToComplete() != null ? inst.getTimeToComplete() : "";
-        String topic = "";
-        if (inst.getCategories() != null && !inst.getCategories().isEmpty()) {
-            Category firstCat = inst.getCategories().get(0);
-            if (firstCat != null && firstCat.getName() != null) {
-                topic = firstCat.getName();
-            }
-        }
 
         bindHeader(
                 authorId,
@@ -200,9 +205,18 @@ public class InstructionDetailFragment extends Fragment {
                 mainPhotoUri,
                 inst.getTitle() != null ? inst.getTitle() : "",
                 inst.getDescription() != null ? inst.getDescription() : "",
-                duration,
-                topic
+                duration
         );
+
+        List<String> categoryStrings = new ArrayList<>();
+        if (inst.getCategories() != null) {
+            for (Category c : inst.getCategories()) {
+                if (c != null && c.getName() != null && !c.getName().trim().isEmpty()) {
+                    categoryStrings.add(c.getName().trim());
+                }
+            }
+        }
+        bindCategories(categoryStrings);
 
         List<String> hashtagStrings = new ArrayList<>();
         if (inst.getHashtags() != null) {
@@ -215,7 +229,44 @@ public class InstructionDetailFragment extends Fragment {
         bindHashtags(hashtagStrings);
 
         if (inst.getMaterials() != null) {
-            bindMaterials(inst.getMaterials());
+            SessionManager sessionManager = new SessionManager(requireContext());
+            long userId = sessionManager.getUserId();
+            if (userId == -1L) userId = 1L;
+
+            NetworkService.getInstance().getApi().getUserMaterials(userId).enqueue(new Callback<List<Material>>() {
+                @Override
+                public void onResponse(@NonNull Call<List<Material>> call, @NonNull Response<List<Material>> response) {
+                    if (!isAdded() || binding == null) return;
+                    List<Material> userMaterials = response.body();
+                    Set<Long> userMaterialIds = new HashSet<>();
+                    Set<String> userMaterialTitles = new HashSet<>();
+                    if (userMaterials != null) {
+                        for (Material um : userMaterials) {
+                            if (um != null) {
+                                if (um.getId() != null) userMaterialIds.add(um.getId());
+                                if (um.getTitle() != null) userMaterialTitles.add(um.getTitle().trim().toLowerCase());
+                            }
+                        }
+                    }
+
+                    for (Material mat : inst.getMaterials()) {
+                        if (mat != null) {
+                            boolean inStock = (mat.getId() != null && userMaterialIds.contains(mat.getId()))
+                                    || (mat.getTitle() != null && userMaterialTitles.contains(mat.getTitle().trim().toLowerCase()));
+                            mat.setInStock(inStock);
+                        }
+                    }
+                    bindMaterials(inst.getMaterials());
+                }
+
+                @Override
+                public void onFailure(@NonNull Call<List<Material>> call, @NonNull Throwable t) {
+                    if (!isAdded() || binding == null) return;
+                    bindMaterials(inst.getMaterials());
+                }
+            });
+        } else {
+            bindMaterials(new ArrayList<>());
         }
 
         List<InstructionStepItem> stepItems = new ArrayList<>();
@@ -246,8 +297,7 @@ public class InstructionDetailFragment extends Fragment {
                            String mainPhotoUri,
                            String title,
                            String description,
-                           String duration,
-                           String topic) {
+                           String duration) {
         this.authorId = authorId;
         this.authorName = authorName;
         binding.tvAuthorName.setText(authorName);
@@ -259,13 +309,6 @@ public class InstructionDetailFragment extends Fragment {
         } else {
             binding.chipDuration.setVisibility(View.VISIBLE);
             binding.chipDuration.setText(duration);
-        }
-
-        if (topic == null || topic.trim().isEmpty()) {
-            binding.chipTopic.setVisibility(View.GONE);
-        } else {
-            binding.chipTopic.setVisibility(View.VISIBLE);
-            binding.chipTopic.setText(topic);
         }
 
         Glide.with(this)
@@ -284,6 +327,30 @@ public class InstructionDetailFragment extends Fragment {
                     .into(binding.ivItemPhoto);
         } else {
             binding.ivItemPhoto.setImageResource(R.drawable.post_image);
+        }
+    }
+
+    public void bindCategories(List<String> categories) {
+        binding.chipGroupCategories.removeAllViews();
+
+        if (categories == null || categories.isEmpty()) {
+            binding.chipGroupCategories.setVisibility(View.GONE);
+            return;
+        }
+
+        binding.chipGroupCategories.setVisibility(View.VISIBLE);
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+
+        for (String cat : categories) {
+            if (cat == null || cat.trim().isEmpty()) continue;
+
+            Chip chip = (Chip) inflater.inflate(
+                    R.layout.item_chip_category,
+                    binding.chipGroupCategories,
+                    false
+            );
+            chip.setText(cat.trim());
+            binding.chipGroupCategories.addView(chip);
         }
     }
 

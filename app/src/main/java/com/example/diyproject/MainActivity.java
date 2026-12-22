@@ -77,6 +77,7 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
 
+        // Регистрируем лаунчер съемки с Камеры
         takeCameraLauncher = registerForActivityResult(
                 new ActivityResultContracts.TakePicturePreview(),
                 bitmap -> {
@@ -104,6 +105,7 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
 
+        // ID главных вкладок, соответствующих иконкам нижнего меню
         int[] destIds = {
                 R.id.homeFragment,
                 R.id.searchStartFragment,
@@ -112,6 +114,7 @@ public class MainActivity extends AppCompatActivity {
                 R.id.profileFragment
         };
 
+        // Список ТОЛЬКО главных экранов, на которых должно быть видно нижнее меню
         int[] mainVisibleScreens = {
                 R.id.homeFragment,
                 R.id.searchStartFragment,
@@ -166,6 +169,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
+        // Автоматическое отображение/скрытие нижнего меню при переходе по экранам
         nav.addOnDestinationChangedListener((controller, destination, args) -> {
             int currentId = destination.getId();
 

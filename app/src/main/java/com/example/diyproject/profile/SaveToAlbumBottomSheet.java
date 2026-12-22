@@ -81,7 +81,10 @@ public class SaveToAlbumBottomSheet extends BottomSheetDialogFragment {
     }
 
     private void loadUserAlbums() {
-        NetworkService.getInstance().getApi().getUserAlbums(userId).enqueue(new Callback<List<Album>>() {
+        NetworkService.getInstance()
+                .getApi()
+                .getUserAlbums(userId)
+                .enqueue(new Callback<List<Album>>() {
             @Override
             public void onResponse(@NonNull Call<List<Album>> call, @NonNull Response<List<Album>> response) {
                 if (!isAdded() || binding == null) return;
@@ -103,7 +106,8 @@ public class SaveToAlbumBottomSheet extends BottomSheetDialogFragment {
     private void addInstructionToAlbum(Album album) {
         if (instructionId == -1L) return;
 
-        NetworkService.getInstance().getApi()
+        NetworkService.getInstance()
+                .getApi()
                 .addInstructionToAlbum(album.getId(), instructionId)
                 .enqueue(new Callback<ResponseBody>() {
                     @Override
@@ -151,7 +155,10 @@ public class SaveToAlbumBottomSheet extends BottomSheetDialogFragment {
             Album newAlbum = new Album();
             newAlbum.setName(name);
 
-            NetworkService.getInstance().getApi().createAlbum(userId, newAlbum).enqueue(new Callback<Album>() {
+            NetworkService.getInstance()
+                    .getApi()
+                    .createAlbum(userId, newAlbum)
+                    .enqueue(new Callback<Album>() {
                 @Override
                 public void onResponse(@NonNull Call<Album> call, @NonNull Response<Album> response) {
                     if (!isAdded()) return;

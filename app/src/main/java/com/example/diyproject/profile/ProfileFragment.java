@@ -57,7 +57,10 @@ public class ProfileFragment extends Fragment {
             userId = 1L;
         }
 
-        NetworkService.getInstance().getApi().getUserById(userId).enqueue(new Callback<User>() {
+        NetworkService.getInstance()
+                .getApi()
+                .getUserById(userId)
+                .enqueue(new Callback<User>() {
             @Override
             public void onResponse(@NonNull Call<User> call, @NonNull Response<User> response) {
                 if (!isAdded() || binding == null) return;

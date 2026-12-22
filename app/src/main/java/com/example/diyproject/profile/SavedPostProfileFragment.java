@@ -83,7 +83,10 @@ public class SavedPostProfileFragment extends Fragment {
     }
 
     private void loadAlbums() {
-        NetworkService.getInstance().getApi().getUserAlbums(userId).enqueue(new Callback<List<Album>>() {
+        NetworkService.getInstance()
+                .getApi()
+                .getUserAlbums(userId)
+                .enqueue(new Callback<List<Album>>() {
             @Override
             public void onResponse(@NonNull Call<List<Album>> call, @NonNull Response<List<Album>> response) {
                 if (!isAdded() || binding == null) return;
@@ -144,7 +147,10 @@ public class SavedPostProfileFragment extends Fragment {
             Album newAlbum = new Album();
             newAlbum.setName(name);
 
-            NetworkService.getInstance().getApi().createAlbum(userId, newAlbum).enqueue(new Callback<Album>() {
+            NetworkService.getInstance()
+                    .getApi()
+                    .createAlbum(userId, newAlbum)
+                    .enqueue(new Callback<Album>() {
                 @Override
                 public void onResponse(@NonNull Call<Album> call, @NonNull Response<Album> response) {
                     if (!isAdded()) return;

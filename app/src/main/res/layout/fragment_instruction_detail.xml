@@ -138,13 +138,12 @@
                         app:chipIcon="@drawable/ic_time"
                         tools:text="30 мин" />
 
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chipTopic"
-                        style="@style/ChipStyle.Category"
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chipGroupCategories"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:chipIcon="@drawable/ic_star"
-                        tools:text="Брелок крючком" />
+                        app:chipSpacingHorizontal="@dimen/space_xs"
+                        app:chipSpacingVertical="@dimen/space_xs" />
 
                 </com.google.android.material.chip.ChipGroup>
             </LinearLayout>
