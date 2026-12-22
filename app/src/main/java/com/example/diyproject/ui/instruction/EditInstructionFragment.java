@@ -792,8 +792,9 @@ public class EditInstructionFragment extends Fragment {
     }
 
     private Material findMaterialByTitle(List<Material> list, String title) {
+        if (list == null || title == null) return null;
         for (Material item : list) {
-            if (item.getTitle().equals(title)) {
+            if (item != null && item.getTitle() != null && item.getTitle().equals(title)) {
                 return item;
             }
         }

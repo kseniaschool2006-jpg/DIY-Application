@@ -6,11 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
-
-import java.util.Map;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/users")
@@ -213,6 +209,7 @@ public class UserController {
             for (Material mat : instruction.getMaterials()) {
                 if (mat != null) {
                     if (mat.getId() != null) {
+
                         materialRepository.findById(mat.getId()).ifPresent(materials::add);
                     } else {
                         Material savedMat = materialRepository.save(mat);

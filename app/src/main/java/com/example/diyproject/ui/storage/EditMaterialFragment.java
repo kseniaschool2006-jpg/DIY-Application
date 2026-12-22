@@ -377,9 +377,11 @@ public class EditMaterialFragment extends Fragment {
                     getParentFragmentManager().setFragmentResult("editMaterialSaveRequest", result);
 
                     NavController navController = NavHostFragment.findNavController(EditMaterialFragment.this);
-                    if (!navController.popBackStack()) {
-                        NavDirections action = EditMaterialFragmentDirections.actionEditMaterialFragmentToStorageFragmentMain();
-                        navController.navigate(action);
+                    if (!navController.popBackStack(R.id.storageFragmentMain, false)) {
+                        if (!navController.popBackStack()) {
+                            NavDirections action = EditMaterialFragmentDirections.actionEditMaterialFragmentToStorageFragmentMain();
+                            navController.navigate(action);
+                        }
                     }
                 } else {
                     Toast.makeText(requireContext(), "Ошибка БД (" + response.code() + "): " + response.message(), Toast.LENGTH_LONG).show();
@@ -396,9 +398,11 @@ public class EditMaterialFragment extends Fragment {
                 getParentFragmentManager().setFragmentResult("editMaterialSaveRequest", result);
 
                 NavController navController = NavHostFragment.findNavController(EditMaterialFragment.this);
-                if (!navController.popBackStack()) {
-                    NavDirections action = EditMaterialFragmentDirections.actionEditMaterialFragmentToStorageFragmentMain();
-                    navController.navigate(action);
+                if (!navController.popBackStack(R.id.storageFragmentMain, false)) {
+                    if (!navController.popBackStack()) {
+                        NavDirections action = EditMaterialFragmentDirections.actionEditMaterialFragmentToStorageFragmentMain();
+                        navController.navigate(action);
+                    }
                 }
             }
         };

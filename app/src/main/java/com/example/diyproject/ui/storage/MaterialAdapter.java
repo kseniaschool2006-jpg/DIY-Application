@@ -48,15 +48,16 @@ public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHo
     }
 
     public MaterialAdapter(List<Material> items, boolean showSettings, boolean showDelete, boolean showCheckBox, List<String> preSelectedTitles, OnMaterialClickListener clickListener) {
-        this.items = items;
+        this.items = items != null ? items : new ArrayList<>();
         this.showSettings = showSettings;
         this.showDelete = showDelete;
         this.showCheckBox = showCheckBox;
         this.clickListener = clickListener;
 
         if (preSelectedTitles != null && !preSelectedTitles.isEmpty()) {
-            for (int i = 0; i < items.size(); i++) {
-                if (preSelectedTitles.contains(items.get(i).getTitle())) {
+            for (int i = 0; i < this.items.size(); i++) {
+                Material m = this.items.get(i);
+                if (m != null && m.getTitle() != null && preSelectedTitles.contains(m.getTitle())) {
                     selectedPositions.add(i);
                 }
             }
@@ -83,15 +84,21 @@ public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHo
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Material item = items.get(position);
+        if (item == null) return;
 
-        if (item.getImageUri() != null && !item.getImageUri().isEmpty()) {
-            holder.binding.ivMaterialImage.setImageURI(Uri.parse(item.getImageUri()));
+        if (item.getImageUri() != null && !item.getImageUri().trim().isEmpty()) {
+            try {
+                holder.binding.ivMaterialImage.setImageURI(Uri.parse(item.getImageUri()));
+            } catch (Exception e) {
+                holder.binding.ivMaterialImage.setImageResource(R.drawable.ic_material);
+            }
         } else {
             holder.binding.ivMaterialImage.setImageResource(R.drawable.ic_material);
         }
 
-        holder.binding.tvMaterialTitle.setText(item.getTitle());
-        holder.binding.tvMaterialSubtitle.setText(item.getDescription());
+        holder.binding.tvMaterialTitle.setText(item.getTitle() != null ? item.getTitle() : "");
+        holder.binding.tvMaterialSubtitle.setText(item.getDescription() != null ? item.getDescription() : "");
+
 
         List<String> hashtags = parseHashtags(item.getTag());
         if (!hashtags.isEmpty()) {
@@ -173,7 +180,12 @@ public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHo
     public List<Material> getSelectedItems() {
         List<Material> selected = new ArrayList<>();
         for (Integer pos : selectedPositions) {
-            selected.add(items.get(pos));
+            if (pos >= 0 && pos < items.size()) {
+                Material m = items.get(pos);
+                if (m != null) {
+                    selected.add(m);
+                }
+            }
         }
         return selected;
     }

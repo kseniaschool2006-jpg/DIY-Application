@@ -38,7 +38,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_xs"
                 android:background="@null"
-                android:hint="Добавьте название материала"
+                android:hint="Добавьте название"
                 android:textAppearance="@style/TextAppearance.App.Body"
                 android:textColor="@color/color_beige_dark"
                 android:textColorHint="@color/color_beige_dark_30"

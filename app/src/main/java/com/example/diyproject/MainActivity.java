@@ -50,13 +50,13 @@ public class MainActivity extends AppCompatActivity {
                 .findFragmentById(R.id.nav_host_fragment);
         NavController nav = host.getNavController();
 
-        // Стартовый экран зависит от сессии
-//        if (savedInstanceState == null) {
-//            NavGraph graph = nav.getNavInflater().inflate(R.navigation.nav_graph);
-//            boolean loggedIn = new SessionManager(this).isLoggedIn();
-//            graph.setStartDestination(loggedIn ? R.id.homeFragment : R.id.loginFragment);
-//            nav.setGraph(graph);
-//        }
+//         Стартовый экран зависит от сессии
+        if (savedInstanceState == null) {
+            NavGraph graph = nav.getNavInflater().inflate(R.navigation.nav_graph);
+            boolean loggedIn = new SessionManager(this).isLoggedIn();
+            graph.setStartDestination(loggedIn ? R.id.homeFragment : R.id.loginFragment);
+            nav.setGraph(graph);
+        }
 
         // Регистрируем лаунчер выбора медиафайла из Галереи
         pickMedia = registerForActivityResult(
@@ -134,14 +134,14 @@ public class MainActivity extends AppCompatActivity {
         };
 
         View bottomBar = findViewById(R.id.bottomBar);
-        NavOptions options = new NavOptions.Builder()
-                .setLaunchSingleTop(true)
-                .setPopUpTo(nav.getGraph().getStartDestinationId(), false)
-                .build();
 //        NavOptions options = new NavOptions.Builder()
 //                .setLaunchSingleTop(true)
-//                .setPopUpTo(R.id.homeFragment, false)
+//                .setPopUpTo(nav.getGraph().getStartDestinationId(), false)
 //                .build();
+        NavOptions options = new NavOptions.Builder()
+                .setLaunchSingleTop(true)
+                .setPopUpTo(R.id.homeFragment, false)
+                .build();
 
         for (int i = 0; i < items.length; i++) {
             final int destId = destIds[i];
