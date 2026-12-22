@@ -153,7 +153,10 @@ public class EditProfileFragment extends Fragment {
 
         binding.topbarClose.btnSaveProfile.setEnabled(false);
 
-        NetworkService.getInstance().getApi().updateUser(userId, updated).enqueue(new Callback<User>() {
+        NetworkService.getInstance()
+                .getApi()
+                .updateUser(userId, updated)
+                .enqueue(new Callback<User>() {
             @Override
             public void onResponse(@NonNull Call<User> call, @NonNull Response<User> response) {
                 if (!isAdded()) return;

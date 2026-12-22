@@ -61,16 +61,16 @@ public class AlbumController {
 
 
 
-    // переименновать альбом
-    @PutMapping("/{id}")
-    public ResponseEntity<?> updateAlbum(@PathVariable Long id, @RequestBody Album updated) {
-        return albumRepository.findById(id).map(album -> {
-            if (updated.getName() != null && !updated.getName().trim().isEmpty()) {
-                album.setName(updated.getName().trim());
-            }
-            return ResponseEntity.ok(albumRepository.save(album));
-        }).orElse(ResponseEntity.notFound().build());
-    }
+//    // переименновать альбом
+//    @PutMapping("/{id}")
+//    public ResponseEntity<?> updateAlbum(@PathVariable Long id, @RequestBody Album updated) {
+//        return albumRepository.findById(id).map(album -> {
+//            if (updated.getName() != null && !updated.getName().trim().isEmpty()) {
+//                album.setName(updated.getName().trim());
+//            }
+//            return ResponseEntity.ok(albumRepository.save(album));
+//        }).orElse(ResponseEntity.notFound().build());
+//    }
 
     @PostMapping("/{albumId}/instructions/{instructionId}")
     public ResponseEntity<?> addInstructionToAlbum(

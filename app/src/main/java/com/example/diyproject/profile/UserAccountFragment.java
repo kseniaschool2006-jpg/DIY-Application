@@ -79,7 +79,10 @@ public class UserAccountFragment extends Fragment {
         binding.topbarUserAccount.tvTopBarTitle.setText("");
         binding.topbarUserAccount.tvTopBarTitle.setVisibility(View.GONE);
 
-        NetworkService.getInstance().getApi().getUserById(targetUserId, currentUserId).enqueue(new Callback<User>() {
+        NetworkService.getInstance()
+                .getApi()
+                .getUserById(targetUserId, currentUserId)
+                .enqueue(new Callback<User>() {
             @Override
             public void onResponse(@NonNull Call<User> call, @NonNull Response<User> response) {
                 if (!isAdded() || binding == null) return;
@@ -96,31 +99,17 @@ public class UserAccountFragment extends Fragment {
             }
         });
 
-        NetworkService.getInstance().getApi().isSubscribed(currentUserId, targetUserId).enqueue(new Callback<Boolean>() {
-            @Override
-            public void onResponse(@NonNull Call<Boolean> call, @NonNull Response<Boolean> response) {
-                if (!isAdded() || binding == null) return;
-                if (response.isSuccessful() && response.body() != null) {
-                    boolean subscribed = response.body();
-                    if (targetUser != null) {
-                        targetUser.setSubscribed(subscribed);
-                        updateFollowUi(targetUser);
-                    }
-                }
-            }
 
-            @Override
-            public void onFailure(@NonNull Call<Boolean> call, @NonNull Throwable t) {}
-        });
-
-        NetworkService.getInstance().getApi().getUserInstructions(targetUserId).enqueue(new Callback<List<Instruction>>() {
+        NetworkService.getInstance()
+                .getApi()
+                .getUserInstructions(targetUserId)
+                .enqueue(new Callback<List<Instruction>>() {
             @Override
             public void onResponse(@NonNull Call<List<Instruction>> call, @NonNull Response<List<Instruction>> response) {
                 if (!isAdded() || binding == null) return;
                 postList.clear();
                 if (response.isSuccessful() && response.body() != null) {
                     List<Instruction> instructions = response.body();
-                    instructions.sort(Comparator.comparingLong(inst -> inst.getId() != null ? inst.getId() : 0L));
                     for (Instruction inst : instructions) {
                         postList.add(new PostItemProfile(
                                 inst.getId() != null ? inst.getId() : 0L,
@@ -132,7 +121,9 @@ public class UserAccountFragment extends Fragment {
             }
 
             @Override
-            public void onFailure(@NonNull Call<List<Instruction>> call, @NonNull Throwable t) {}
+            public void onFailure(@NonNull Call<List<Instruction>> call, @NonNull Throwable t) {
+                Toast.makeText(requireContext(), "Не удалось загрузить инструкции", Toast.LENGTH_SHORT).show();
+            }
         });
     }
 
@@ -222,7 +213,10 @@ public class UserAccountFragment extends Fragment {
                     public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {}
                 });
             } else {
-                NetworkService.getInstance().getApi().unfollowUser(currentUserId, targetUserId).enqueue(new Callback<ResponseBody>() {
+                NetworkService.getInstance()
+                        .getApi()
+                        .unfollowUser(currentUserId, targetUserId)
+                        .enqueue(new Callback<ResponseBody>() {
                     @Override
                     public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
                         if (!isAdded() || targetUser == null) return;

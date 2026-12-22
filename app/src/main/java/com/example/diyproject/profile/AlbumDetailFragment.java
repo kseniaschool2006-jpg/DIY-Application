@@ -156,7 +156,10 @@ public class AlbumDetailFragment extends Fragment {
     private void loadAlbumInstructions() {
         if (albumId == -1L) return;
 
-        NetworkService.getInstance().getApi().getAlbumInstructions(albumId).enqueue(new Callback<List<Instruction>>() {
+        NetworkService.getInstance()
+                .getApi()
+                .getAlbumInstructions(albumId)
+                .enqueue(new Callback<List<Instruction>>() {
             @Override
             public void onResponse(@NonNull Call<List<Instruction>> call, @NonNull Response<List<Instruction>> response) {
                 if (!isAdded() || binding == null) return;
